@@ -1,6 +1,6 @@
 # YT Waypoints
 
-© 2026 Daniel Smith · [GitHub ↗](https://github.com/DanielSmith)
+© 2026 Daniel Smith · [GitHub ↗](https://github.com/DanielSmith/yt-waypoints)
 
 Licensed under [Apache 2.0](LICENSE).
 
