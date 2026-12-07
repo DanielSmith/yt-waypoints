@@ -1,12 +1,3 @@
----
-name: 2026-12-07 whats new 3.0
-description: What's New in YT Waypoints 3.0 for release notes, store listings, or public docs.
-type: project
-created: 2026-12-07
-updated: 2026-12-07
-tags: [ewaypts, yt_waypoints, release_3_0, docs]
----
-
 # What’s New in YT Waypoints 3.0
 
 YT Waypoints 3.0 is a big update!
