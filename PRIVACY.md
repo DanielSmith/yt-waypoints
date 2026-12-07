@@ -1,13 +1,22 @@
 # YT Waypoints privacy policy
 
-YT Waypoints stores YouTube bookmarks and playback positions locally in the
-browser profile where the extension is installed. Records include the video
+YT Waypoints stores YouTube bookmarks and playback positions in a local
+IndexedDB database in the browser profile where the extension is installed.
+A browser background component saves playback positions while the popup is
+closed. Records include the video
 ID, title, saved time, duration, and an update timestamp. The channel name and
 channel URL are also saved when available from the video page. Preferences are also
 stored locally. Search text is used only to filter the list in the open panel.
 
-Local theme files you choose or drop into Appearance are processed in the
-popup or its local theme-management tab without uploading them. Saved themes contain resolved colors, the source
+Bookmarking a video or opening Video details can read the description from the
+matching open YouTube watch tab, or fetch the YouTube watch page when you click
+Get info, and save the description in the browser profile. Saved descriptions
+are included in explicit bookmark JSON exports and deleted when the bookmark is
+permanently removed.
+
+Local theme files and images you choose, drop, or paste into theme management
+are processed in the browser. For an image, Waypoints saves its derived colors
+when you save the theme. The image itself stays in memory while you edit the draft. Saved themes contain resolved colors, the source
 palette, name, converter revision and any supplied attribution. Attribution URLs
 are metadata and are not fetched. Unsaved previews are kept in memory; saving or
 restoring writes browser-local theme data. Explicit theme exports use browser
@@ -39,7 +48,7 @@ used locally to filter the list.
 
 You can explicitly export all saved videos as JSON from Settings. Clicking Copy
 JSON places video IDs, titles, playback positions, durations, timestamps, and
-available channel metadata on your system clipboard. You can save that text or
+available channel metadata and saved descriptions on your system clipboard. You can save that text or
 paste it into another Waypoints installation to merge bookmarks. Preferences
 are not included in the export and are not imported from pasted data. JSON
 imports are processed locally; no import/export service or account is used.

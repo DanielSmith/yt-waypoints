@@ -12,6 +12,12 @@ async function main() {
   const video = { id, title: "Video", t: 4, duration: 100, updated: 9, startNote: "First" };
   const library = (macros) => ({ version: 1, macros });
   const local = library({ few: { linkItems: "*limit:1*" }, view: { linkItems: ".research @few" } });
+  const regexLocal = library({ build: { pattern: "^build" } });
+  const regexIncoming = { build: { pattern: "notes$" }, view: { linkItems: "/build/l + @build" } };
+  const renamedRegex = mergeMacroBackup(regexLocal, regexIncoming, "rename");
+  assert.equal(renamedRegex.macros.build_imported_1.pattern, "notes$");
+  assert.equal(renamedRegex.macros.view.linkItems, "/build_imported_1/l + @build_imported_1");
+  assert.deepEqual(mergeMacroBackup(renamedRegex, regexIncoming, "rename"), renamedRegex);
   const incoming = {
     few: { linkItems: "*limit:3*" },
     view: { linkItems: ".research @few" },
@@ -34,6 +40,15 @@ async function main() {
   assert.deepEqual(parsed.videos[id], tagged);
   assert.deepEqual(parsed.macros, incoming);
   assert.equal(codec.parse(codec.stringify({ [id]: tagged })).macros, null);
+  const withDescription = codec.stringify({ [id]: tagged }, undefined, { [id]: "First.\n\nSecond." });
+  assert.equal(JSON.parse(withDescription).version, 4);
+  assert.equal(codec.parse(withDescription).descriptions[id], "First.\n\nSecond.");
+  assert.deepEqual(codec.parse(withDescription).videos[id], tagged);
+  const emptyDescription = codec.stringify({ [id]: video }, undefined, { [id]: "" });
+  assert.equal(codec.parse(emptyDescription).descriptions[id], "");
+  assert.equal(codec.parse(codec.stringify({ [id]: tagged })).descriptions, undefined);
+  assert.throws(() => codec.parse(withDescription.replace('"version": 4', '"version": 3')), /unsupported video/);
+  assert.throws(() => codec.stringify({ [id]: video }, undefined, { [id]: "x".repeat(10_001) }), /description/);
   const priv = {
     format: "yt-waypoints-alap-editor",
     version: 1,
@@ -43,7 +58,9 @@ async function main() {
   assert.deepEqual(codec.parse(JSON.stringify(priv)), parsed);
   assert.deepEqual(codec.parse(backup({ ...video, tags: [] })).videos[id].tags, []);
   assert.equal(Object.hasOwn(codec.parse(backup(video)).videos[id], "tags"), false);
-  for (const value of [null, "research", ["Research"], ["research", "research"]])
+  const variants = { ...video, tags: ["Research", "research", "_Other"] };
+  assert.deepEqual(codec.parse(backup(variants)).videos[id].tags, ["_Other", "Research"]);
+  for (const value of [null, "research", ["Research!"], ["with spaces"]])
     assert.throws(() => codec.parse(backup({ ...video, tags: value })), /Invalid Alap/);
   assert.throws(() => codec.parse(backup({ ...video, posted: "2026-11-17" })), /unsupported video/);
   assert.throws(

@@ -1,10 +1,11 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-// Playback and annotation writes merge without a background process or lock.
-// Each write owns a unique key. Reads merge field versions and bookmark lifetimes;
-// deletion/import/re-add starts a new lifetime, so stale patches cannot revive it.
-(() => {
-  const api = globalThis.browser ?? globalThis.chrome;
+// Shared bookmark rules for the legacy journal and the IndexedDB owner.
+// Deletion/import/re-add starts a new lifetime, so stale patches cannot revive it.
+globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
+  api = globalThis.browser ?? globalThis.chrome,
+  backend,
+) {
   const STORAGE_SCHEMA_VERSION = 2;
   const PREFIX = `waypoints.bookmarks.v${STORAGE_SCHEMA_VERSION}:`;
   const COMPACTION_RETRIES = 2;
@@ -12,9 +13,11 @@
   const LEGACY = [0, "legacy"];
   const COMPACT_AT = 64;
   const TAG_PREFIX = "$tag:";
+  const DESCRIPTION_TAGS_IMPORTED = "$descriptionTagsImported";
   const { normalizeVideoTags } = WAYPOINTS_ALAP_TAGS;
   const bookmarkLock = "yt-waypoints-bookmark-tags-v1";
   function withBookmarkLock(action, required = false) {
+    if (backend) return action(); // The background owner serializes requests.
     const locks = globalThis.navigator?.locks;
     if (locks?.request) return locks.request(bookmarkLock, action);
     if (required) throw new Error("Tag saving requires browser support for Web Locks.");
@@ -58,10 +61,10 @@
     for (const [name, field] of Object.entries(fields)) {
       if (field.removed) continue;
       if (name.startsWith(TAG_PREFIX)) {
-        tags.push(name.slice(TAG_PREFIX.length));
+        tags.push(field.value === true ? name.slice(TAG_PREFIX.length) : field.value);
         continue;
       }
-      if (name === "tags") continue; // Previously unsupported journal field.
+      if (name === "tags" || name === DESCRIPTION_TAGS_IMPORTED) continue;
       if (name === "$markers") {
         hasMarkers = true;
         continue;
@@ -80,9 +83,10 @@
   }
 
   // Keep the persisted field key `v`; callers supply the field-version tuple.
-  function versionedFields(video, fieldVersion, tags = []) {
+  function versionedFields(video, fieldVersion, tags = [], descriptionTagsImported = false) {
     const fields = flattenVideo(video);
-    for (const tag of tags) fields[TAG_PREFIX + tag] = true;
+    if (descriptionTagsImported) fields[DESCRIPTION_TAGS_IMPORTED] = true;
+    for (const tag of tags) fields[TAG_PREFIX + tag.toLowerCase()] = tag;
     return Object.fromEntries(
       Object.entries(fields).map(([name, value]) => [name, { v: fieldVersion, value }]),
     );
@@ -213,14 +217,15 @@
     };
   }
 
-  async function read() {
-    const snapshot = decode(await api.storage.local.get(null));
+  async function read(id, trashOnly = false) {
+    const snapshot = decode(backend ? await backend.load(id, trashOnly) : await api.storage.local.get(null));
     // Original values are private to this snapshot, for field-specific diffs.
     snapshot.original = cloneJson(snapshot.videos);
     return snapshot;
   }
 
   async function compact(force = false, retries = COMPACTION_RETRIES) {
+    if (backend) return; // IndexedDB stores one merged version per record.
     const snapshot = await read();
     if (!force && snapshot.keys.length < COMPACT_AT && !snapshot.retiredPayload) return;
     // Durably checkpoint all live/trash data before removing its source keys,
@@ -240,8 +245,9 @@
     if (retries > 0 && (await read()).retiredPayload) await compact(true, retries - 1);
   }
 
-  async function write(records, clock, kind, purge = false) {
+  async function write(records, clock, kind, purge = false, descriptions) {
     if (!Object.keys(records).length) return;
+    if (backend) return backend.commit({ version: STORAGE_SCHEMA_VERSION, records, clock, kind, descriptions });
     await api.storage.local.set({
       [PREFIX + crypto.randomUUID()]: { version: STORAGE_SCHEMA_VERSION, kind, clock, records },
     });
@@ -257,8 +263,11 @@
     }
   }
 
-  async function save(snapshot) {
-    const v = [snapshot.clock + 1, crypto.randomUUID()];
+  const version = (snapshot, prefix = backend ? "idb:" : "") =>
+    [snapshot.clock + 1, prefix + crypto.randomUUID()];
+
+  function createEdit(snapshot, prefix) {
+    const v = version(snapshot, prefix);
     const records = Object.create(null);
     for (const id of new Set([
       ...Object.keys(snapshot.original),
@@ -299,16 +308,16 @@
       }
       if (Object.keys(fields).length) records[id] = { life: snapshot.records[id].life, fields };
     }
-    await write(
-      records,
-      v[0],
-      "edit",
-      Object.values(records).some((record) => record.life.deleted),
-    );
+    return { version: STORAGE_SCHEMA_VERSION, records, clock: v[0], kind: "edit" };
+  }
+
+  async function save(snapshot) {
+    const { records, clock, kind } = createEdit(snapshot);
+    await write(records, clock, kind, Object.values(records).some((record) => record.life.deleted));
   }
 
   async function readTagDraft(id) {
-    const snapshot = await read();
+    const snapshot = await read(id);
     const video = snapshot.videos[id];
     if (!video) throw new Error("This bookmark is no longer active.");
     return Object.freeze({
@@ -320,26 +329,30 @@
 
   async function saveTagDraft(draft, tags) {
     const { id, lifetime } = draft;
-    const before = new Set(normalizeVideoTags(draft.tags));
-    const after = new Set(normalizeVideoTags(tags));
+    const byKey = (list) => new Map(list.map((tag) => [tag.toLowerCase(), tag]));
+    const before = byKey(normalizeVideoTags(draft.tags));
+    const after = byKey(normalizeVideoTags(tags));
     return withBookmarkLock(async () => {
-      const snapshot = await read();
+      const snapshot = await read(id);
       const video = snapshot.videos[id];
       if (!video || !sameVersion(snapshot.records[id].life.v, lifetime))
         throw new Error("This bookmark changed lifetime. Reopen the tag editor.");
-      const current = new Set(video.tags || []);
+      const current = byKey(video.tags || []);
       const fields = Object.create(null);
-      const v = [snapshot.clock + 1, crypto.randomUUID()];
-      for (const tag of before) {
-        if (!after.has(tag) && current.delete(tag)) fields[TAG_PREFIX + tag] = { v, removed: true };
-      }
-      for (const tag of after) {
-        if (!before.has(tag) && !current.has(tag)) {
-          current.add(tag);
-          fields[TAG_PREFIX + tag] = { v, value: true };
+      const v = version(snapshot);
+      for (const [key, tag] of before) {
+        if (!after.has(key) && current.get(key) === tag) {
+          current.delete(key);
+          fields[TAG_PREFIX + key] = { v, removed: true };
         }
       }
-      const savedTags = normalizeVideoTags([...current]);
+      for (const [key, tag] of after) {
+        if (!before.has(key) && !current.has(key)) {
+          current.set(key, tag);
+          fields[TAG_PREFIX + key] = { v, value: tag };
+        }
+      }
+      const savedTags = normalizeVideoTags([...current.values()]);
       if (Object.keys(fields).length) {
         await write({ [id]: { life: snapshot.records[id].life, fields } }, v[0], "tags");
       }
@@ -347,7 +360,32 @@
     }, true);
   }
 
-  async function importVideos(incoming, { includeTags = false } = {}) {
+  async function importDescriptionTags(id, lifetime, candidates) {
+    const snapshot = await read(id);
+    const video = snapshot.videos[id];
+    const record = snapshot.records[id];
+    if (!video || !sameVersion(record.life.v, lifetime))
+      throw new Error("This bookmark changed lifetime. Reopen the tag editor.");
+    const tags = [...(video.tags || [])];
+    if (!candidates.length || record.fields[DESCRIPTION_TAGS_IMPORTED]?.value) return tags;
+    const existing = new Set(tags.map((tag) => tag.toLowerCase()));
+    const v = version(snapshot);
+    const fields = { [DESCRIPTION_TAGS_IMPORTED]: { v, value: true } };
+    for (const tag of candidates) {
+      if (tags.length >= WAYPOINTS_ALAP_TAGS.MAX_TAGS) break;
+      const key = tag.toLowerCase();
+      const field = TAG_PREFIX + key;
+      if (existing.has(key) || record.fields[field]?.removed) continue;
+      tags.push(tag);
+      existing.add(key);
+      fields[field] = { v, value: tag };
+    }
+    const savedTags = normalizeVideoTags(tags);
+    await write({ [id]: { life: record.life, fields } }, v[0], "tags");
+    return savedTags;
+  }
+
+  async function importVideos(incoming, { includeTags = false, descriptions } = {}) {
     const snapshot = await read();
     const originals = { ...snapshot.videos };
     for (const id of Object.keys(incoming)) {
@@ -356,9 +394,12 @@
       originals[id] = withoutTags;
     }
     const { videos, counts } = WAYPOINTS_TRANSFER.merge(originals, incoming);
-    const v = [snapshot.clock + 1, crypto.randomUUID()];
+    const v = version(snapshot);
     const records = Object.create(null);
     const positions = Object.create(null);
+    const priorDescriptions = descriptions && backend
+      ? await backend.readDescriptions(Object.keys(descriptions))
+      : {};
     for (const id of Object.keys(incoming)) {
       const video = videos[id];
       const localTags = (snapshot.videos[id] || snapshot.trash[id])?.tags || [];
@@ -370,7 +411,8 @@
         counts.kept &&
         Object.hasOwn(snapshot.videos, id) &&
         video === originals[id] &&
-        !sameValue(localTags, tags)
+        (!sameValue(localTags, tags) ||
+          (descriptions && Object.hasOwn(descriptions, id) && descriptions[id] !== priorDescriptions[id]))
       ) {
         counts.kept--;
         counts.updated++;
@@ -379,10 +421,12 @@
       // Even identical reimports start a new lifetime and renew player adoption.
       records[id] = {
         life: { v: nextLifetime(snapshot, id), deleted: false, imported: positions[id] },
-        fields: versionedFields(video, v, tags),
+        fields: versionedFields(video, v, tags,
+          snapshot.records[id]?.fields[DESCRIPTION_TAGS_IMPORTED]?.value &&
+          (!descriptions || !Object.hasOwn(descriptions, id) || descriptions[id] === priorDescriptions[id])),
       };
     }
-    await write(records, v[0], "import");
+    await write(records, v[0], "import", false, descriptions);
     return { counts, positions };
   }
 
@@ -391,10 +435,10 @@
   }
 
   async function move(id, toTrash) {
-    const snapshot = await read();
+    const snapshot = await read(id);
     const video = (toTrash ? snapshot.videos : snapshot.trash)[id];
     if (!video) return false;
-    const v = [snapshot.clock + 1, crypto.randomUUID()];
+    const v = version(snapshot);
     const life = {
       v: nextLifetime(snapshot, id),
       deleted: false,
@@ -405,7 +449,8 @@
       {
         [id]: {
           life,
-          fields: versionedFields(video, v, video.tags),
+          fields: versionedFields(video, v, video.tags,
+            snapshot.records[id].fields[DESCRIPTION_TAGS_IMPORTED]?.value),
         },
       },
       v[0],
@@ -416,7 +461,7 @@
 
   async function purge(ids, snapshot, automatic = false) {
     snapshot ||= await read();
-    const v = [snapshot.clock + 1, crypto.randomUUID()];
+    const v = version(snapshot);
     const records = Object.create(null);
     for (const id of ids) {
       if (!snapshot.videos[id] && !snapshot.trash[id]) continue;
@@ -425,17 +470,18 @@
     }
     if (Object.keys(records).length) await write(records, v[0], "purge", true);
     else if (snapshot.retiredPayload) await compact(true); // Retry an earlier failed cleanup.
+    if (backend) return Object.keys(records).length;
     const current = await read();
     return Object.keys(records).filter((id) => current.records[id]?.life.deleted).length;
   }
 
   async function emptyTrash() {
-    const snapshot = await read();
+    const snapshot = await read(undefined, true);
     return purge(Object.keys(snapshot.trash), snapshot, true);
   }
 
   async function expire(now = Date.now()) {
-    const snapshot = await read();
+    const snapshot = await read(undefined, true);
     const duration = retentionDays(snapshot.settings.trashDays) * MILLISECONDS_PER_DAY;
     const ids = Object.keys(snapshot.trash).filter(
       (id) => snapshot.trashTimes[id] + duration <= now,
@@ -456,16 +502,19 @@
     );
   }
 
-  globalThis.WAYPOINTS_STORAGE = Object.freeze({
+  return Object.freeze({
     read,
     save,
+    createEdit,
     readTagDraft,
     saveTagDraft,
+    importDescriptionTags,
     importVideos: (incoming, options) => withBookmarkLock(() => importVideos(incoming, options)),
     compact,
     changed,
     imported,
     decode,
+    mergeRecord,
     retentionDays,
     trash: (id) => withBookmarkLock(() => move(id, true)),
     restore: (id) => withBookmarkLock(() => move(id, false)),
@@ -473,4 +522,5 @@
     emptyTrash,
     expire,
   });
-})();
+};
+globalThis.WAYPOINTS_STORAGE = WAYPOINTS_CREATE_STORAGE();

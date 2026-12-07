@@ -5,6 +5,9 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   document,
   transfer,
   isImportDialogOpen = () => false,
+  isVideoDetailsOpen = () => false,
+  closeVideoDetails,
+  videoDetailsOwnsFocus,
   player,
   actions,
   dialogs,
@@ -25,6 +28,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   enqueue,
   setThumbnails,
   toggleMarkers,
+  toggleToolsMode,
   setStatus,
   closePopup,
 }) => {
@@ -38,9 +42,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   const { renderList, focusables } = listController;
   const nativeControls = [
     "theme-select",
-    "theme-import-choice",
-    "theme-import-appearance",
-    "theme-import-conflict",
+    "tools-mode",
     "deletion-mode",
     "trash-days",
   ].map((id) => document.getElementById(id));
@@ -58,6 +60,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
     if (
       event.defaultPrevented ||
       isImportDialogOpen() ||
+      isVideoDetailsOpen() ||
       dialogs.helpOpen ||
       dialogs.aboutOpen ||
       exportsController.fileSaveOpen ||
@@ -179,7 +182,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
       closeHelp();
       return true;
     }
-    if (active?.type === "checkbox") return true;
+    if (active?.type === "checkbox" || active?.closest?.("#search-fields[open]")) return true;
     if (dialogs.helpOpen) {
       if (!e.ctrlKey && !e.altKey && !e.metaKey && matches("help", e.key)) {
         e.preventDefault();
@@ -192,7 +195,10 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
 
   function handleGlobalCommand(e, active) {
     if (active === searchEl) return false;
-    if (matches("markerVisibility", e.key)) {
+    if (matches("toolsMode", e.key)) {
+      e.preventDefault();
+      if (!e.repeat) toggleToolsMode();
+    } else if (matches("markerVisibility", e.key)) {
       e.preventDefault();
       if (!e.repeat) toggleMarkers().catch((error) => setStatus(error.message));
     } else if (matches("help", e.key)) {
@@ -246,6 +252,11 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
     }
     if (!row?.classList.contains("main")) return;
     const id = row.dataset.id;
+    if (settings.toolsMode === "expanded" && matches("videoDetails", e.key)) {
+      e.preventDefault();
+      if (!e.repeat) row.parentNode.querySelector(".video-details-toggle")?.click();
+      return;
+    }
     if (
       !trashVideos[id] &&
       (matches("markerToggle", e.key) ||
@@ -317,6 +328,16 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   function handleKeydown(e) {
     const active = document.activeElement;
     if (e.isComposing || isImportDialogOpen()) return;
+    if (isVideoDetailsOpen()) {
+      if (!e.ctrlKey && !e.altKey && !e.metaKey &&
+          ((matches("escape", e.key) && !escapeClosesPopup) ||
+            (matches("videoDetails", e.key) && videoDetailsOwnsFocus(active) &&
+              !active?.isContentEditable && !["input", "textarea"].includes(tagOf(active))))) {
+        e.preventDefault();
+        if (!e.repeat) closeVideoDetails();
+      }
+      return;
+    }
     if (handleEditingContext(e, active)) return;
     if (handleAboutContext(e)) return;
     if (handleSettingsShortcut(e, active)) return;

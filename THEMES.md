@@ -1,25 +1,42 @@
 # Creating a YT Waypoints theme
 
-Choose **Settings (gear) → Appearance → Theme** to use System, Light, or Dark. The preference
-is local to this browser and is not part of bookmark JSON transfers.
+You usually don't need to edit CSS by hand to customize YT Waypoints. Importing
+existing **Ghostty** or **iTerm2** color schemes (or dropping/pasting an image)
+and fine-tuning them with the palette sliders and color wheel in the **Themes**
+workspace already gets you most of the way there, with automatic contrast checks
+and portable JSON backups.
+
+Choose **Settings (gear) → Appearance → Theme** to switch between System, Light,
+Dark, and any saved custom themes. The preference is local to this browser and
+is not part of bookmark JSON transfers.
 
 ## Import and back up themes
 
-Open **Settings → Appearance**. Keep System, Light or Dark, or use **Import theme
-file or drop it here** to choose one local Ghostty, XML iTerm, or Waypoints theme
-backup. On Firefox, **Import themes in a tab…** opens a persistent theme tab;
-choose the file there so the toolbar popup closing cannot interrupt the import.
-The Firefox theme tab accepts file drops anywhere and explains the popup
-limitation. Close tab / Done (close tab) exits without losing saved themes;
-unsaved previews are cancelled. In the toolbar popup, only the import area
-accepts theme-file drops; normal search, paste and
-bookmark controls keep their usual behavior.
+Open **Settings → Appearance → Theme** to switch between System, Light, Dark,
+and your saved themes. In **Expanded**, **Manage themes** opens the Themes tab
+in Chrome and Firefox. The tab contains import, editing, export, backup, and
+removal controls. Choose or drop a Ghostty file, an XML iTerm preset, a Waypoints
+theme backup, or an image. You can close the toolbar popup while working in the tab.
 
-Terminal files show an unsaved preview. Adjust the name or Automatic/Light/Dark
+For a screenshot, open **Manage themes** and paste into the Themes tab with
+**Command–V** or **Ctrl–V**. You can also drag a PNG, JPEG, or WebP into the tab.
+On macOS, **Control–Shift–Command–4** copies a screen selection. Waypoints
+generates a palette locally and saves colors only when you save the theme.
+
+The Themes tab opens with a preview of the selected theme. Use **Edit selected
+theme** to start from a saved custom theme, or choose a file, drop an image, or
+paste a screenshot to start a new draft. **Save copy and use** gives edits to a
+saved theme their own library entry. Export and removal are under **Theme library**.
+
+Terminal files and images show an unsaved preview. Adjust the name or Automatic/Light/Dark
 appearance, inspect the colors, then choose **Save and use** or **Cancel**.
+In **Manage themes**, use **Lightness spread** and **Saturation** to adjust the
+whole palette. Select a swatch to switch the shared color wheel to that color.
+The sample popup shows the resolved colors live. If Waypoints adjusts a chosen
+color to preserve readability or a marker’s meaning, the editor shows the color
+used in the preview. **Reset color edits** returns to the imported palette.
 Cancel returns to the latest saved selection, including changes in another
-popup. Closing Settings also cancels the draft. Expand **Color adjustments and
-source credits** for the conversion report and supplied attribution.
+popup. Open **Conversion details** for the conversion report and source credits.
 
 Native `.waypoints-theme.json` and `.waypoints-themes.json` backups preserve saved
 colors and converter metadata. **Restore themes** merges the records without
@@ -46,12 +63,17 @@ Files are processed locally; imported metadata URLs are never fetched.
 | --- | --- |
 | `src/shared/theme.js` | Validated palette owner, startup/selection, unsaved preview/cancel, and System/storage updates |
 | `src/shared/theme-manager.mjs` | Persistent theme page reusing the Appearance markup/controller, without bookmark/player startup |
-| `src/shared/popup-theme-import.mjs` | Appearance import/preview/restore/removal and direct backup controls |
+| `src/shared/popup-theme-import.mjs` | Theme tab import, preview, restore, removal, and direct backup controls |
+| `src/templates/theme-controls.html` | Management controls loaded by the persistent theme pages |
 | `src/shared/file-download.mjs` | Shared direct download and temporary URL cleanup |
 | `src/shared/theme-library.mjs` | Bounded local library, serialized mutations, merge/restore and backup serialization |
-| `src/shared/theme-data.mjs` | Portable theme/backup validation and bounds (3.0 development) |
-| `src/shared/theme-readers.mjs` | Ghostty/iTerm color-only readers (3.0 development) |
-| `src/shared/theme-convert.mjs` | Shared role mapping, derivation, contrast checks and reports (3.0 development) |
+| `src/shared/theme-data.mjs` | Portable theme/backup validation and bounds |
+| `src/shared/theme-readers.mjs` | Ghostty/iTerm color-only readers |
+| `src/shared/theme-image.mjs` | Local image sampling and palette derivation |
+| `src/shared/theme-palette-editor.mjs` | Draft palette controls and resolved swatches in the theme workspace |
+| `src/shared/theme-popup-preview.mjs` | Read-only popup sample rendered with the actual bookmark rows and CSS |
+| `src/shared/theme-color-wheel.mjs` | Keyboard and pointer controls for the shared color wheel |
+| `src/shared/theme-convert.mjs` | Shared role mapping, derivation, contrast checks and reports |
 | `src/shared/themes/light.css` | Complete light palette and native `color-scheme` |
 | `src/shared/themes/dark.css` | Complete dark palette and native `color-scheme` |
 | `src/shared/styles/tokens.css` | Shared fonts, text sizes, radii, and popup/panel dimensions |
@@ -117,16 +139,18 @@ text should always be white. Dark themes may need dark text on bright buttons.
 Keep normal and muted text at least 4.5:1 against their surfaces, and focus
 indicators/control boundaries at least 3:1 against the main surface.
 
-## Saved themes in 3.0 development
+## Saved custom themes
 
 The System/Light/Dark CSS palettes remain dependable startup/reset fallbacks.
 Custom records are validated complete color maps, applied through the same roles
 by the single owner in `theme.js`. They do not supply fonts, dimensions, CSS,
-selectors or executable code. The existing Theme selector lists saved records; Appearance provides local
-file import/preview/restore and direct backup controls.
+selectors or executable code. The Theme selector in Settings → Appearance lists
+saved records, and **Manage themes** (in Expanded mode) opens the **Themes**
+workspace for local file/image import, palette editing, preview, restore, and
+direct backup controls.
 
 The storage/application backend is available on `WAYPOINTS_THEME` for the
-Appearance import controller. It does not require editing CSS files or registering each ID:
+Themes workspace controller. It does not require editing CSS files or registering each ID:
 
 - `ready`: finishes the initial combined library/preference read before popup
   Settings normalization. `choices` lists built-ins and validated saved themes;
@@ -176,8 +200,9 @@ available, so an unrelated preference change cannot restore a stale theme ID.
 `--color-*` values and native `color-scheme`. It clears all owned overrides before
 applying another palette or returning to a built-in; component code cannot set
 palette colors. Initial reads and asynchronous refreshes use revision guards.
-Appearance uses these backend/application capabilities for the file controls
-described above; bookmark and transcript transfers remain separate.
+The Themes workspace uses these backend/application capabilities for the file
+and palette controls described above; bookmark and transcript transfers remain
+separate.
 
 ## Verify a theme
 
@@ -204,17 +229,15 @@ Theme-specific shades retain the blue/green distinction and meet 4.5:1 contrast
 against list/button surfaces. Both origins use thin vertical lines over the same timeline; there is no separate marker lane or list.
 Annotating a chapter marker preserves its origin and blue presentation.
 
-## 3.0 development: portable theme data, schema 1
+## Portable theme data, schema 1
 
-This section defines the data contract for the 3.0 theming work. Terminal-file
-readers, conversion, persistent custom themes and import/export UI are not wired
-into the extension yet. Existing System/Light/Dark behavior below is unchanged.
+This section defines the data contract for saved themes and portable backups.
 The pure validators live in `src/shared/theme-data.mjs`; synthetic portable
 fixtures are in `tests/fixtures/themes/`. Run `node tests/theme-data.cjs`.
 
-Ghostty and XML iTerm files are input formats, not our stored theme format.
-Readers will produce a normalized source palette. A converter will produce a
-complete resolved theme, which can be backed up without losing derived colors.
+Ghostty, XML iTerm, and image files are input formats, not our stored theme
+format. Readers produce a normalized source palette, and the converter produces
+a complete resolved theme that can be backed up without losing derived colors.
 No raw terminal configuration, arbitrary CSS, fonts or dimensions are stored.
 
 ### Portable envelopes
@@ -273,7 +296,7 @@ them to a newer converter. Contrast/semantic hue acceptance is a separate
 converter/application concern in later steps; structural validation alone does
 not certify that a palette is readable.
 
-`source` has required `format` (`ghostty`, `iterm` or `builtin`),
+`source` has required `format` (`ghostty`, `iterm`, `image`, or `builtin`),
 `converterVersion` (a positive safe-integer algorithm revision, independent of app
 SemVer), and `palette`. Optional `name` retains the original source label (80
 code units). A newer converter revision can be retained/restored without having
@@ -295,29 +318,29 @@ units, HTTPS with no credentials or whitespace). Provenance is plain metadata,
 not HTML, CSS or an instruction to fetch anything. Optional fields are omitted,
 not null. Labels/notices retain their text rather than being silently rewritten.
 
-### Limits, validation and future restore behavior
+### Limits, validation, and restore behavior
 
 - Ghostty/iTerm input files: at most 256 KiB, checked before reading/parsing.
 - One normalized record: at most 32 KiB of compact UTF-8 JSON.
 - Collection: at most 100 themes, each with a distinct ID.
-- Native backup input and serialized collection: at most 1 MiB. The future
-  exporter should write compact JSON and check the actual downloaded bytes.
+- Native backup input and serialized collection: at most 1 MiB. The exporter
+  writes compact JSON and checks the serialized byte size.
 - Local saved library: at most 1 MiB using the same normalized collection
-  envelope for size accounting. Storage/count enforcement belongs to step 5.
-- File readers must enforce raw-byte limits before JSON/XML/text parsing;
-  this step's object validators check normalized serialized sizes afterward.
+  envelope for size accounting.
+- File readers enforce raw-byte limits before JSON/XML/text parsing;
+  the object validators check normalized serialized sizes afterward.
 - Validators return fresh normalized records without changing the input. They
   reject unsupported fields, object prototypes, accessors, hidden/symbol fields,
   sparse/extended arrays and duplicate IDs. No storage/DOM operation is performed.
 
-Duplicate names are allowed; names are display labels, not identity. The later UI
-must disambiguate duplicate labels, for example with a short ID. On restore into
-an existing library, identical ID/content can be skipped; conflicting content for
-an existing ID requires an explicit replace/keep-both choice. Keep-both assigns a
-fresh local UUID. No automatic overwrite or merge of color fields. A collection
-must validate in full before any mutation, and unrelated themes remain intact.
-These restore behaviors are implemented by the theme-library backend; file
-controls expose these explicit conflict choices in Appearance.
+Duplicate names are allowed; names are display labels, not identity. The UI
+disambiguates duplicate labels with their ID. On restore into an existing
+library, identical ID/content is skipped; conflicting content for an existing ID
+requires an explicit replace or keep-both choice. Keep-both assigns a fresh
+local UUID. No automatic overwrite or merge of color fields. A collection
+validates in full before any mutation, and unrelated themes remain intact.
+These restore behaviors are implemented by the theme-library backend and exposed
+through the Themes workspace.
 
 ### Conversion policy (revision 2)
 
@@ -338,10 +361,10 @@ working policy for end-to-end integration; aesthetic refinements can follow.
 
 - `deriveThemeColors(palette, {appearance: "auto"})` returns `appearance`, the
   complete 25-role `colors` map, and ephemeral `diagnostics`. Auto uses OKLab
-  background lightness >= 0.65 for light, otherwise dark. Readers currently have
-  no appearance metadata; callers may supply `light` or `dark` for known metadata
-  or a deliberate override, including midtone palettes. No override UI is added
-  at this stage. A conflicting recipe can still fail contrast validation.
+  background lightness >= 0.65 for light, otherwise dark. Readers have no
+  appearance metadata; the Themes workspace exposes Automatic/Light/Dark
+  overrides (including for midtone palettes). A conflicting recipe can still
+  fail contrast validation.
 - The original normalized source palette is preserved, including unused
   selection-foreground, cursor and bold colors. Surface keeps the exact source
   background. Foreground and all other mapped colors may change for contrast.

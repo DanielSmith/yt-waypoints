@@ -5,6 +5,7 @@
   const MAX_TAGS = 100;
   const MAX_NAME = 64;
   const NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+  const VIDEO_TAG = /^[A-Za-z0-9_]+$/;
   const fail = (message) => {
     throw new Error(`Invalid Alap data: ${message}.`);
   };
@@ -28,19 +29,27 @@
       const d = Object.getOwnPropertyDescriptor(value, key);
       if (!d.enumerable || !Object.hasOwn(d, "value")) fail("expected tag data elements");
     }
-    const tags = [];
+    const tags = new Map();
     for (let i = 0; i < value.length; i++) {
       if (!Object.hasOwn(value, i)) fail("sparse tags are unsupported");
-      tags.push(validateAlapName(value[i]));
+      const tag = validateVideoTag(value[i]);
+      const key = tag.toLowerCase();
+      if (!tags.has(key)) tags.set(key, tag);
     }
-    if (new Set(tags).size !== tags.length) fail("duplicate video tag");
-    return tags.sort();
+    return [...tags.keys()].sort().map((key) => tags.get(key));
+  }
+
+  function validateVideoTag(value) {
+    if (typeof value !== "string" || value.length > MAX_NAME || !VIDEO_TAG.test(value))
+      fail("tags require 1–64 ASCII letters, digits, or underscores");
+    return value;
   }
 
   globalThis.WAYPOINTS_ALAP_TAGS = Object.freeze({
     MAX_TAGS,
     MAX_NAME,
     normalizeVideoTags,
+    validateVideoTag,
     validateAlapName,
   });
 })();

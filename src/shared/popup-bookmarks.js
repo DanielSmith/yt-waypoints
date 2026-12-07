@@ -80,6 +80,9 @@ globalThis.WAYPOINTS_CREATE_POPUP_BOOKMARKS = ({
     }
     videos[info.id] = { ...info, updated: Date.now() };
     await saveSnapshot(snapshot);
+    if (Number.isInteger(tab.id)) {
+      void storage.captureDescription?.(tab.id, info.id)?.catch(() => {});
+    }
     setStatus(`Saved at ${fmt(info.t)}.`);
   }
 

@@ -35,6 +35,8 @@
     videoJson: shortcut(["c"], "c"),
     allJson: shortcut(["C"], "C"),
     settings: shortcut(["*"], "*"),
+    toolsMode: shortcut(["E"], "E"),
+    videoDetails: shortcut(["i"], "i"),
     help: shortcut(["h", "H", "?"], "h / ?"),
     escape: shortcut(["Escape"], "Escape"),
   });

@@ -38,7 +38,10 @@ export function createMacroExpander(macros, limits) {
         fail(`macro nesting exceeds ${limits.macroDepth} levels`);
       return cached;
     }
-    const result = substitute(macros[name].linkItems, [...chain, name]);
+    const entry = macros[name];
+    const result = Object.hasOwn(entry, "pattern")
+      ? { text: `/${name}/`, childHeight: 0 }
+      : substitute(entry.linkItems, [...chain, name]);
     const expanded = { text: result.text, height: 1 + result.childHeight };
     cache.set(name, expanded);
     return expanded;

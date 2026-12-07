@@ -1,5 +1,6 @@
 module.exports = async function themeImportCases({ cases, check, waitFor, flush }) {
   const $ = (id) => document.getElementById(id);
+  const api = globalThis.browser ?? globalThis.chrome;
   const themeKey = "waypoints.themes.v1";
   const original = (await api.storage.local.get("settings")).settings;
   const canonical = (value) =>
@@ -38,36 +39,22 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
       () => !$("theme-import-preview").hidden && !$("theme-import-save").disabled,
       "Theme preview did not become ready",
     );
-  const cancelled = async () => {
+  const cancelled = async (expectedSurface = "") => {
     $("theme-import-cancel").click();
     await waitFor(
       () =>
         $("theme-import-preview").hidden &&
-        !document.documentElement.style.getPropertyValue("--color-surface"),
+        document.documentElement.style.getPropertyValue("--color-surface") === expectedSurface,
       "Theme preview did not cancel",
     );
   };
-  setSettingsOpen(true);
-  $("settings-appearance").open = true;
-  let localPickerClicks = 0;
+  let pickerClicks = 0;
   const inputClick = $("theme-file").click;
-  $("theme-file").click = () => {
-    localPickerClicks++;
-  };
+  $("theme-file").click = () => { pickerClicks++; };
   $("theme-import").click();
-  if (WAYPOINTS_THEME_PICKER_IN_TAB) {
-    await waitFor(
-      () => keyboardFixture.themeTabs.length > 0,
-      "Firefox picker did not open the persistent theme page",
-    );
-    check(
-      keyboardFixture.themeTabs.at(-1).url === "https://extension.test/themes.html",
-      "Firefox picker routed to the wrong page",
-    );
-    check(localPickerClicks === 0, "Firefox opens a native dialog in the transient toolbar popup");
-  } else check(localPickerClicks === 1, "Chromium picker routing unexpectedly changed");
   $("theme-file").click = inputClick;
-  cases.push("firefox-picker-opens-persistent-theme-page-without-opening-popup-file-dialog");
+  check(pickerClicks === 1, "Import must use the file chooser in the permanent tab");
+  cases.push("Themes opens its own file chooser");
   const count = keyboardFixture.settingsWrites;
   pick(make(source));
   await opened();
@@ -111,7 +98,7 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
   $("theme-import-name").focus();
   $("theme-import-name").scrollIntoView({ block: "nearest" });
   const rect = $("theme-import-name").getBoundingClientRect();
-  check(rect.left >= 0 && rect.right <= 360, "Long import name does not fit the popup");
+  check(rect.left >= 0 && rect.right <= innerWidth, "Long import name does not fit the Themes tab");
   check(
     getComputedStyle($("theme-import-name")).outlineStyle !== "none",
     "Import name has no focus indication",
@@ -120,11 +107,11 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
   await waitFor(
     () =>
       $("theme-import-preview").hidden &&
-      settings.theme.startsWith("theme:") &&
+      $("theme-select").value.startsWith("theme:") &&
       !$("theme-export").disabled,
     "Save-and-use did not persist/select the theme",
   );
-  const selected = settings.theme;
+  const selected = $("theme-select").value;
   check(
     (await api.storage.local.get(themeKey))[themeKey].themes.some((theme) => theme.id === selected),
     "Saved file is missing from the library",
@@ -168,7 +155,7 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
       "Download filenames are incorrect",
     );
     check(
-      clipboardCalls === 0 && !$("file-save-dialog").open,
+      clipboardCalls === 0 && !$("file-save-dialog"),
       "Theme export depends on clipboard/file offers",
     );
     check(!document.querySelector("a[download]"), "Download anchor was not removed");
@@ -193,7 +180,7 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
   await flush();
   $("theme-import-save").click();
   await waitFor(() => $("theme-import-preview").hidden, "Collection restore did not finish");
-  check(settings.theme === selected, "Native collection restore switches the current selection");
+  check($("theme-select").value === selected, "Native collection restore switches the current selection");
   const stored = (await api.storage.local.get(themeKey))[themeKey].themes;
   for (const theme of fixtures)
     check(
@@ -245,10 +232,7 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
     $("theme-import-format").textContent.includes("iTerm XML"),
     "iTerm file was not parsed through DOMParser",
   );
-  setSettingsOpen(false);
-  await waitFor(() => $("theme-import-preview").hidden, "Closing Settings leaves an active draft");
-  setSettingsOpen(true);
-  $("settings-appearance").open = true;
+  await cancelled(stored.find((theme) => theme.id === selected).colors.surface);
   pick(make("invalid data"));
   await waitFor(
     () => $("theme-message").classList.contains("error"),
@@ -260,10 +244,10 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
     () => $("theme-message").textContent.includes("1 MiB"),
     "Oversize file was not rejected",
   );
-  cases.push("theme-iterm-native-parser-close-cancel-and-invalid-file-recovery");
+  cases.push("theme-iterm-native-parser-cancel-and-invalid-file-recovery");
   $("theme-remove").click();
   await waitFor(
-    () => settings.theme === "system" && $("theme-remove").disabled,
+    () => $("theme-select").value === "system" && $("theme-remove").disabled,
     "Selected theme was not removed/reset",
   );
   check(
@@ -296,6 +280,5 @@ module.exports = async function themeImportCases({ cases, check, waitFor, flush 
   );
   await api.storage.local.set({ settings: original });
   await flush();
-  setSettingsOpen(false);
   cases.push("theme-drop-scoping-and-native-text-editing-preserved");
 };

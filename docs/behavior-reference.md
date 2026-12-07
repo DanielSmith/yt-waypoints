@@ -79,10 +79,55 @@ JSON file contains timed text; it can't be used to restore your bookmark list.
 
 ## Bookmark search
 
-Plain text matches titles and saved tags. With **Include channel names in
-search** enabled, it also matches channel names and handles. Use `.tag` to
+Plain text matches titles. With **Include channel names in search** enabled,
+it also matches channel names and handles. In the Expanded popup (via **Search
+fields** or **Settings → Bookmarks & search → Also search in**) and the Search
+workspace, you can also include Tags, Descriptions, or Annotations.
+Each defaults to unchecked and remembers your selections locally across popup
+and workspace sessions. A match
+in any selected field can bring up the bookmark. Descriptions search text
+already saved locally. Annotations include title notes and the notes shown
+for markers and chapters.
+
+Use `.tag` to
 match an exact tag, `+` for both conditions, `|` for either, and `-` to exclude.
 Parentheses group conditions. Enter a saved macro as `@name`.
+Typed Alap queries work in both Everyday and Expanded and use their own syntax
+for fields. Use **Settings → Appearance
+→ Tools shown** or press **Shift+E** outside text fields to switch. Expanded exposes the
+editors for tags, saved searches, and custom themes. Everyday is the default.
+
+Hover over a bookmark row or focus it to reveal its delete button. In Expanded,
+the circled **i** appears beside it. Click **i** or press `i` on the selected row
+to expand or collapse **Video info**. Type or paste tags separated by spaces or
+commas. Tags save as you
+finish them, and Enter saves the final tag. Tags accept ASCII letters, digits,
+and underscores. Matching ignores case and the first spelling is kept.
+Click a tag’s **×** to remove it. Bookmarking a video captures its description
+and hashtags from the open YouTube tab in the background. Expand **Description**
+to read the saved description; when a description is not saved yet and the video
+is not open in a tab, click **Get info** to fetch and save it directly from
+YouTube. The first time a description is processed, hashtags are saved as tags.
+For example, `#syntax` becomes `syntax`. To restore removed hashtags, expand
+**Description** and use **Add hashtags from description**.
+Saved descriptions
+are available when the watch tab is closed and travel in bookmark JSON in
+both modes. Trash keeps the description available for restore.
+
+In **Manage tags and saved searches**, create a saved search with type
+**Regular expression**, for example `build_notes` with pattern
+`^build (guide|notes)`. Type `/build_notes/` to use it directly, or save a
+macro with an expression such as `.research + /build_notes/ *limit:5*`.
+Matching is case-insensitive. The suffix `/build_notes/l` searches titles
+only. Other field codes are `t` for tags, `u` for the video URL, `k` for the
+video ID, `d` for saved descriptions, `n` for annotations (title and marker
+notes), and `a` for all available regex fields.
+All-fields matching includes channel names and handles when that setting is on.
+
+Regex queries allow up to five named patterns after macro expansion, 100
+matches per pattern, and a shared 20 ms scan budget. Each pattern can contain
+up to 256 characters, four alternatives, and one variable repeat. Repeated
+groups, lookaround, backreferences, and repeat counts above 128 are rejected.
 
 An exact saved macro name wins over a standalone handle. If no macro matches,
 a standalone handle searches as text. Use double quotes around the whole query
@@ -93,19 +138,23 @@ Queries without refiners keep the usual recency order, with current bookmarks
 above visible trash. A refined result keeps the evaluator's order and stays
 stable through playback updates. **Refresh** reruns it with current data.
 Deleted or hidden rows disappear without replacement until refresh. Showing or
-hiding trash rebuilds the eligible set. Changing an active macro requires a
-refresh, and a malformed query shows an error distinct from an empty result.
+hiding trash rebuilds the eligible set. Changing an active macro or named regex
+requires a refresh, and a malformed query shows an error distinct from an empty result.
 
 ## Bookmark transfer and validation
 
-Use **Copy JSON** or **Shift+C** when you want a backup or want to carry your
-bookmarks to another browser. The copy includes **all current bookmarks**, even
-those hidden by a search, along with their titles, saved positions, durations,
-update timestamps, and available channel details. Trash and browser preferences
-stay out of the copy. A full backup also includes the saved macro library when
-it contains definitions, and a single-bookmark copy includes only that video
-and its tags. Transfers happen when you copy and paste them; there is
-no automatic browser sync.
+Use **Settings → Backup & files → Import or export backup** (the Workspace
+**Backup** tab) or press **Shift+C** in the popup when you want a backup or
+want to carry your bookmarks to another browser. The Backup tab lets you
+**Download JSON file**, **Copy JSON**, drop or choose a `.json` backup file,
+or paste backup JSON directly. A full backup includes **all current bookmarks**,
+even those hidden by a search, along with their titles, saved positions,
+durations, update timestamps, markers, annotations, tags, saved descriptions,
+and available channel details. Trash and browser preferences stay out of the
+backup. A full backup also includes the saved macro library when it contains
+definitions, and a single-bookmark copy includes only that video, its tags,
+and its saved description (when present). Transfers happen only when you export
+or import them; there is no automatic browser sync.
 
 ### What happens when you paste a backup
 
@@ -129,7 +178,8 @@ search.
 Waypoints checks the whole import before saving anything. If the JSON is
 incomplete, unsupported, or contains invalid video data, your existing bookmarks
 stay as they were. Be sure to copy all the JSON, including the outer braces.
-The size limit is 5 million characters.
+The JSON size limit is 5 million characters (and 10 MB for dropped or selected
+backup files).
 
 When macro names conflict, **Keep saved** keeps the local definitions and adds
 new names, **Replace** uses the incoming definitions, and **Rename** keeps both
@@ -148,15 +198,18 @@ object. It ignores any `settings` in a snapshot. The JSON `version` describes
 the transfer format, rather than the extension's version.
 
 Versions 1 and 2, raw maps, and arrays remain readable. Version 3 carries
-`tags` and an optional `macroLibrary`. Backups that use neither can still be
-written in version 1 or 2. Waypoints also reads version 1 exports from its
-private Alap editor. Older versions of the extension may reject version 3.
+`tags` and an optional `macroLibrary`. Version 4 adds per-video saved
+`description` text alongside `tags` and `macroLibrary`. Backups that use none
+of those fields can still be written in version 1 or 2. Waypoints also reads
+version 1 exports from its private Alap editor. Older versions of the extension
+may reject versions 3 and 4.
 
 Supported bookmark fields include `id`, `title`, `t`, `duration`, `updated`,
-`channelName`, `channelUrl`, `markers`, and `startNote`. Version 3 and the
-private editor format also accept `tags`. Omitted tags preserve local tags.
-An empty array clears tags. A supplied nonempty array replaces that video's
-tag set. Version 3 and private editor imports reject unsupported fields.
+`channelName`, `channelUrl`, `markers`, and `startNote`. Versions 3 and 4 and
+the private editor format also accept `tags`, and version 4 accepts
+`description`. Omitted tags or descriptions preserve the local values.
+An empty tags array clears tags. A supplied nonempty array replaces that video's
+tag set. Versions 3 and 4 and private editor imports reject unsupported fields.
 The checks for supported fields include:
 
 - Positions, durations, and timestamps must be nonnegative safe integers.
@@ -171,8 +224,9 @@ Text whitespace and control characters are normalized, and displayed text is
 inserted as text rather than HTML. An invalid supported field stops the entire
 import before anything is saved.
 
-Copying happens only when you click **Copy JSON** or use a copy shortcut;
-importing uses the text you paste. No additional clipboard permissions are
+Copying happens only when you click **Copy JSON** in the Backup workspace or
+use a copy shortcut; importing uses the text you paste or the `.json` file you
+choose. No additional clipboard permissions are
 needed. For browser compatibility, copying can use a temporary offscreen text
 selection, which is removed immediately afterward. If copying fails, the popup
 shows an error; you don't need to edit JSON inside Settings.
@@ -190,13 +244,13 @@ backup.
 
 ### Updating or going back to an older version
 
-When storage changes between versions, Waypoints reads older bookmarks and
-saves them in the newer format before removing the old copies. Reload the
-extension and existing YouTube tabs after upgrading so they all use the updated
-code.
+When upgrading to IndexedDB, Waypoints copies and verifies existing bookmarks
+before removing the old journal entries. It resumes autosave on open YouTube
+watch tabs after the extension update.
 
-Before downgrading, make a backup with **Copy JSON**. Older builds can't read
-the newer storage format.
+Before downgrading, make a backup from **Settings → Backup & files → Import or
+export backup** or with **Shift+C**. Older builds can't read the newer storage
+format.
 
 Permanent deletion removes the bookmark's stored content from older journal
 and recovery copies too. Only its identity and version remain, so a delayed
@@ -273,11 +327,14 @@ In JSON, these details appear as `channelName` and `channelUrl`.
 
 ## Theme implementation
 
-If you'd like to work on the appearance, start with
+In Expanded mode, **Settings → Appearance → Manage themes** opens the **Themes**
+workspace for importing, editing, exporting, and backing up custom themes (from
+Ghostty, iTerm, images, or theme backups). If you'd like to work on the built-in
+theme files directly, start with
 `src/shared/themes/light.css` and `dark.css` for colors. Shared typography and
-dimensions live in `src/shared/styles/tokens.css`, while `popup.css` handles
-component layout and interaction rules, with one declaration per line and no
-hard-coded colors.
+dimensions live in `src/shared/styles/tokens.css`, while `src/shared/popup.css`
+handles component layout and interaction rules, with one declaration per line
+and no hard-coded colors.
 
-[THEMES.md](../THEMES.md) explains how the theme files fit together and walks
-through adding a new theme.
+[THEMES.md](../THEMES.md) explains both custom themes and how the theme files
+fit together.

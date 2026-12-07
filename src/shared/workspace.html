@@ -5,30 +5,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YT Waypoints Plus workspace</title>
+  <title>YT Waypoints workspace</title>
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles/tokens.css">
   <link rel="stylesheet" href="/themes/light.css">
   <link rel="stylesheet" href="/themes/dark.css">
   <link rel="stylesheet" href="/popup.css">
   <link rel="stylesheet" href="/styles/workspace.css">
+  <link rel="stylesheet" href="/styles/theme-palette-editor.css">
   <script src="/workspace.js" defer></script>
 </head>
 <body class="workspace">
   <main>
-    <h1>YT Waypoints Plus</h1>
+    <div class="workspace-header">
+      <div class="workspace-title">
+        <h1><img class="workspace-logo" src="/icons/icon-48.png" alt="">YT Waypoints</h1>
+        <p class="workspace-meta">
+          <span id="workspace-version"></span>
+          <span aria-hidden="true">·</span>
+          <span>© 2026 Daniel Smith</span>
+          <span aria-hidden="true">·</span>
+          <span>Apache 2.0</span>
+        </p>
+        <p class="workspace-meta workspace-links">
+          <a href="https://github.com/DanielSmith" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://ko-fi.com/dansmithcreativetech" target="_blank" rel="noopener noreferrer">Support on Ko-fi ↗</a>
+        </p>
+      </div>
+      <button id="workspace-close" type="button">Close</button>
+    </div>
     <nav aria-label="Workspace">
       <a id="search-tab" href="#search">Search</a>
       <a id="themes-tab" href="#themes">Themes</a>
+      <a id="backup-tab" href="#backup">Backup</a>
     </nav>
-    <p class="workspace-local">Changes save in this browser. Editing and previews work offline.</p>
     <section id="workspace-search" aria-label="Search">
       <div class="workspace-grid">
         <section aria-labelledby="library-heading">
           <h2 id="library-heading">Video tags</h2>
           <label for="workspace-filter">Find a video</label>
-          <input id="workspace-filter" type="search" placeholder="Title, channel or tag" autocomplete="off">
-          <p id="workspace-count"></p>
+          <div class="search workspace-search-box">
+            <input id="workspace-filter" type="text" placeholder="Title or channel" autocomplete="off" aria-describedby="workspace-count">
+            <div class="search-actions">
+              <details id="workspace-search-fields" class="search-fields">
+                <summary title="Search fields" aria-label="Search fields">
+                  <span class="search-fields-icon" aria-hidden="true"></span>
+                  <span class="sr-only">Search fields</span>
+                </summary>
+                <div class="search-field-options" role="group" aria-label="Also search">
+                  <span class="search-field-heading" aria-hidden="true">Also search</span>
+                  <label><input type="checkbox" value="tags"> Tags</label>
+                  <label><input type="checkbox" value="descriptions"> Descriptions</label>
+                  <label><input type="checkbox" value="annotations"> Annotations</label>
+                </div>
+              </details>
+            </div>
+          </div>
+          <p id="workspace-count" role="status"></p>
           <ul id="workspace-videos" aria-label="Matching videos"></ul>
           <button id="workspace-more" type="button" hidden>Show more</button>
           <form id="workspace-tags" hidden>
@@ -64,11 +98,14 @@
             <button id="workspace-macro-new" type="button">New macro</button>
           </div>
           <form id="workspace-macro-form" hidden>
+            <label for="workspace-macro-kind">Search type</label>
+            <select id="workspace-macro-kind"><option value="expression">Alap expression</option><option value="regex">Regular expression</option></select>
             <label for="workspace-macro-name">Name</label>
             <input id="workspace-macro-name" maxlength="64" autocomplete="off" spellcheck="false">
-            <label for="workspace-macro-expression">Alap expression</label>
-            <textarea id="workspace-macro-expression" rows="4" maxlength="4096" spellcheck="false" aria-describedby="workspace-expression-help"></textarea>
-            <p id="workspace-expression-help">Try <code>.research *sort:duration* *limit:5*</code>.</p>
+            <label id="workspace-macro-source-label" for="workspace-macro-expression">Alap expression</label>
+            <textarea id="workspace-macro-expression" rows="4" maxlength="4096" spellcheck="false" aria-describedby="workspace-expression-help workspace-regex-help"></textarea>
+            <p id="workspace-expression-help">Try <code>.research *sort:duration* *limit:5*</code>. Add a saved regex with <code>/pattern_name/</code>.</p>
+            <p id="workspace-regex-help" hidden>Enter a pattern such as <code>^build (guide|notes)</code>. Search with <code>/pattern_name/</code> once it’s saved.</p>
             <div id="workspace-preview-source" hidden>
               <label for="workspace-preview-selection">Videos to preview with this macro</label>
               <input id="workspace-preview-selection" placeholder=".anthropic" spellcheck="false" aria-describedby="workspace-preview-help">
@@ -88,10 +125,50 @@
       </div>
     </section>
     <section id="workspace-themes" aria-label="Themes" hidden>
-      <h2>Theme settings</h2>
-      <p>Drop a theme file here or choose one below.</p>
       <section id="settings-panel" aria-label="Theme controls"></section>
       <p id="theme-manager-status" role="status"></p>
+    </section>
+    <section id="workspace-backup" aria-label="Backup" hidden>
+      <div class="workspace-grid">
+        <section aria-labelledby="backup-import-heading">
+          <h2 id="backup-import-heading">Import bookmarks</h2>
+          <p class="workspace-local">Merges into your local library. Imported playback positions take priority; unrelated bookmarks and preferences are kept.</p>
+          <div id="backup-drop-zone" class="backup-drop-zone">
+            <p class="backup-drop-prompt">Drop a YT Waypoints <code>.json</code> backup file here, or browse for one.</p>
+            <label class="backup-file-label" for="backup-file">Choose JSON file</label>
+            <input id="backup-file" type="file" accept=".json,application/json">
+          </div>
+          <label for="backup-json">Or paste backup JSON</label>
+          <textarea id="backup-json" rows="7" spellcheck="false" placeholder="Paste YT Waypoints JSON here…"></textarea>
+          <div class="workspace-actions">
+            <button id="backup-import-button" type="button">Import JSON</button>
+          </div>
+          <p id="backup-import-status" role="status"></p>
+        </section>
+        <section aria-labelledby="backup-export-heading">
+          <h2 id="backup-export-heading">Export bookmarks</h2>
+          <p id="backup-export-summary" class="workspace-local" role="status"></p>
+          <p class="workspace-local">Includes all current bookmarks, markers, annotations, tags, saved descriptions, and saved searches. Trash and preferences are excluded.</p>
+          <div class="workspace-actions">
+            <button id="backup-download" type="button">Download JSON file</button>
+            <button id="backup-copy" type="button">Copy JSON</button>
+          </div>
+          <p id="backup-export-status" role="status"></p>
+        </section>
+      </div>
+      <dialog id="workspace-macro-import-dialog" aria-labelledby="workspace-macro-import-title" aria-describedby="workspace-macro-import-names">
+        <form id="workspace-macro-import-form" method="dialog">
+          <strong id="workspace-macro-import-title">Macro names already in use</strong>
+          <p id="workspace-macro-import-names"></p>
+          <p>Keep uses your saved definitions. Replace uses the backup definitions. Rename keeps both and updates references in the backup.</p>
+          <div class="workspace-actions">
+            <button value="cancel" autofocus>Cancel</button>
+            <button value="keep">Keep saved</button>
+            <button value="replace">Replace</button>
+            <button value="rename">Rename</button>
+          </div>
+        </form>
+      </dialog>
     </section>
   </main>
 </body>

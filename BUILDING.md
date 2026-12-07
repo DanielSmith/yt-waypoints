@@ -147,8 +147,9 @@ and checks that it fits the full 360×520 popup. Preview flags only select the f
 screen and request a screenshot. Other flags: `--preview` (list),
 `--preview-settings-expanded`, `--preview-settings-bookmarks`,
 `--preview-settings-transcripts`, and `--preview-help`. `--dark` selects the dark
-preview. `--preview-theme-import` shows an active theme draft (also accepts
-`--dark`). Existing WAYPOINTS_MARKER_PREVIEW / WAYPOINTS_PREVIEW_THEME environment
+preview. Run `node tests/workspace-browser.cjs chrome --preview-theme-import`
+for a theme draft in the workspace (also accepts `--dark`). Existing
+WAYPOINTS_MARKER_PREVIEW / WAYPOINTS_PREVIEW_THEME environment
 settings remain available. Set WAYPOINTS_CHROME_BINARY to select the browser.
 
 The command prints an evidence directory containing result.json, dom.html,
@@ -185,6 +186,8 @@ folder only after success. Python retains the deterministic packaging step.
 - `src/entrypoints/content.js` registers the YouTube-only autosaver through WXT.
   Its classic bundle lives in `content-scripts/`. WXT invalidation cleans up
   intervals and listeners when a content script is replaced.
+- `src/entrypoints/background.js` owns bookmark migration and IndexedDB writes.
+  WXT packages it as a service worker in Chrome and an event page in Firefox.
 - `src/entrypoints/theme.js` emits the classic `theme.js`, executed in the popup
   head before CSS. The popup coordinator continues using the same theme API.
 
@@ -192,8 +195,8 @@ Existing factory APIs and dependency injection remain intact. Output targets
 Firefox 115 / Chrome 110 with minification disabled. Injected page functions must
 remain self-contained after serialization. Each bundle has a linked local
 source map containing original source contents. A conservative 5,000,000-byte
-per-JavaScript-file guard runs before replacing a loadable folder. Neither
-production manifest adds permissions, host access, or a background worker.
+per-JavaScript-file guard runs before replacing a loadable folder. The
+background owner uses the existing permissions and YouTube host access.
 
 CSS and PNG/SVG icon assets are copied unchanged. The settings gear is an external
 SVG used as a CSS mask; its visible color comes from the existing theme token.
@@ -203,26 +206,23 @@ package.json version, and ZIP entries have stable ordering, timestamps, and
 permissions. No build timestamp, absolute workspace path, or environment version
 is embedded in the packages. Source map paths are relative and deterministic.
 
-For the current development version `3.0.0-alpha.1`, the outputs are:
+For version `3.0.0`, the outputs are:
 
 ```text
 yt-waypoints-firefox/                 loadable Firefox extension
 yt-waypoints-chrome/                  loadable Chrome/Brave extension
-artifacts/yt-waypoints-firefox-3.0.0-alpha.1.zip
-artifacts/yt-waypoints-chrome-3.0.0-alpha.1.zip
-artifacts/yt-waypoints-source-3.0.0-alpha.1.zip  original sources for reviewers
+artifacts/yt-waypoints-firefox-3.0.0.zip
+artifacts/yt-waypoints-chrome-3.0.0.zip
+artifacts/yt-waypoints-source-3.0.0.zip  original sources for reviewers
 ```
 
 `package.json` owns the full SemVer version. Archive names and About retain
-`3.0.0-alpha.1`; WXT emits numeric `version: "3.0.0"` for both browser manifests
-and `version_name: "3.0.0-alpha.1"` for Chrome. Firefox omits `version_name`.
-About receives its label at build time so it shows the same alpha on both browsers.
+the full `package.json` version; WXT emits numeric `version: "3.0.0"` for both
+browser manifests and omits `version_name` when the version has no prerelease
+suffix (Chrome receives `version_name` only for prerelease labels). About
+receives its label at build time so it shows the same version on both browsers.
 The same configuration is used by production builds and WXT development mode.
 
-These alpha builds are for local development, not store submission. WXT strips
-the prerelease suffix: alpha.1, alpha.2 and final 3.0.0 would share a numeric
-version. A separately versioned store prerelease channel would need an explicit
-update-ordering policy before publishing alphas. This branch does not enroll one.
 Existing 2.3.0 archives/CRX remain in artifacts; the main branch retains 2.3 for
 bug fixes. Switching branches does not itself rebuild the ignored loadable folders.
 

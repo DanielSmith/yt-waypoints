@@ -10,7 +10,6 @@
 /* Shared controls use the same theme roles in every panel and dialog. */
 
 .secondary-button,
-#copy-videos,
 #help-close,
 #transcript-format-toggle,
 select {
@@ -24,7 +23,6 @@ select {
 }
 
 .secondary-button:hover,
-#copy-videos:hover,
 #help-close:hover,
 #transcript-format-toggle:hover,
 select:hover {
@@ -54,11 +52,28 @@ body {
   font: var(--font-ui);
 }
 
+html.waypoints-popup {
+  background: var(--color-surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .waypoints-popup > body {
+    animation: popup-fade-in 1s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  @keyframes popup-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
 /* All expanded views reserve the same outer frame; content scrolls inside. */
 html.settings-open,
 body.settings-open,
 html.annotation-open,
 body.annotation-open,
+html.video-details-open,
+body.video-details-open,
 html.help-open,
 body.help-open {
   height: var(--popup-frame-height);
@@ -69,18 +84,21 @@ body.help-open {
 
 /* Settings and inline editing use the normal shell; Help keeps its own dialog. */
 body.settings-open,
-body.annotation-open {
+body.annotation-open,
+body.video-details-open {
   display: flex;
   flex-direction: column;
 }
 
 body.settings-open header,
-body.annotation-open header {
+body.annotation-open header,
+body.video-details-open header {
   flex: none;
 }
 
 #settings-panel,
-body.annotation-open #list {
+body.annotation-open #list,
+body.video-details-open #list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -93,6 +111,8 @@ body:has(#list:not([hidden])) {
 }
 
 header {
+  position: relative;
+  z-index: 20;
   padding: 10px;
   border-bottom: 1px solid var(--color-border);
 }
@@ -165,21 +185,148 @@ header {
   color: var(--color-text-muted);
 }
 
-#clear-search {
+.search:has(#search-fields:not([hidden])) #search {
+  padding-right: 34px;
+}
+
+.search:has(#search-fields:not([hidden])):has(#clear-search:not([hidden])) #search {
+  padding-right: 58px;
+}
+
+.search-actions {
   position: absolute;
-  right: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 2px 5px;
+  right: 4px;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   background: transparent;
   color: var(--color-text-muted);
   font-size: 18px;
   line-height: 1;
 }
 
+#clear-search[hidden],
+.search-fields[hidden] {
+  display: none;
+}
+
 #clear-search:hover {
   color: var(--color-text);
   background: var(--color-surface-hover);
+}
+
+.search-fields {
+  position: relative;
+  margin: 0;
+  font-size: var(--text-secondary);
+}
+
+.search-fields summary {
+  position: relative;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-fields summary::-webkit-details-marker {
+  display: none;
+}
+
+.search-fields summary:hover,
+.search-fields[open] summary {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.search-fields[data-active="true"] summary {
+  color: var(--color-accent);
+}
+
+.search-fields[data-active="true"] summary::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.search-fields-icon {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url("icons/filters.svg") center / contain no-repeat;
+  mask: url("icons/filters.svg") center / contain no-repeat;
+}
+
+.search-fields .search-field-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 152px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  box-shadow: 0 8px 20px var(--color-backdrop);
+}
+
+.search-field-heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.search-field-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-height: 24px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.search-field-options input {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 #search-details {
@@ -371,6 +518,31 @@ body.settings-open header {
   font-weight: 600;
 }
 
+.settings-search-fields[hidden] {
+  display: none;
+}
+
+.settings-search-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.setting-subcheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.setting-subcheck input {
+  margin: 0;
+}
+
 .setting p {
   margin: 5px 0 8px;
   color: var(--color-text-muted);
@@ -390,13 +562,6 @@ input[type="checkbox"] {
 output {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.export-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 button:focus-visible,
@@ -444,22 +609,26 @@ select:focus-visible {
   gap: 10px;
   margin-bottom: 8px;
 }
-body.annotation-open #list {
+body.annotation-open #list,
+body.video-details-open #list {
   max-height: none;
 }
-#list > li:has(#annotation-editor:not([hidden])) {
+#list > li:has(#annotation-editor:not([hidden])),
+#list > li:has(#video-details-panel:not([hidden])) {
   flex-wrap: wrap;
   background: var(--color-selected);
   outline: 1px solid var(--color-current-border);
   outline-offset: -1px;
   border-bottom-color: var(--color-current-border);
 }
-#annotation-editor {
+#annotation-editor,
+#video-details-panel {
   flex: 0 0 100%;
   min-width: 0;
   overflow: hidden;
 }
-.annotation-content {
+.annotation-content,
+.video-details-content {
   display: flow-root;
   padding: 10px var(--annotation-control-clearance) var(--annotation-control-clearance);
   border-top: 1px solid var(--color-border);
@@ -521,6 +690,93 @@ body.annotation-open #list {
 #help-dialog::backdrop,
 #about-dialog::backdrop {
   background: var(--color-backdrop);
+}
+
+.video-details-actions {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+
+#video-details-tag-status {
+  color: var(--color-text-muted);
+}
+
+#video-details-tag-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#video-details-tag-fields legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+#video-details-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+#video-details-tag-list li {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+#video-details-tag-list button {
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+}
+
+#video-details-tag-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+
+#video-details-panel .video-details-actions[hidden],
+#video-details-tag-status:empty {
+  display: none;
+}
+
+#video-details-fetch,
+#video-details-import-tags {
+  margin-top: 8px;
+}
+
+#video-details-description-text:empty {
+  display: none;
+}
+
+#video-details-description {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+#video-details-description summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#video-details-description-text {
+  margin: 6px 0 0;
+  max-height: 9rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .help-heading {
@@ -592,7 +848,7 @@ body.about-open {
   grid-template-columns: 110px minmax(0, 1fr) 10px;
   align-items: center;
   column-gap: 6px;
-  padding: 1px 0;
+  padding: 0.5px 0;
   font-size: var(--text-small);
   line-height: 16px;
   list-style: none;
@@ -833,6 +1089,45 @@ li:hover {
 .del:hover {
   color: var(--color-accent);
   background: var(--color-border);
+}
+
+.del,
+.video-details-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video-details-toggle {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.video-details-toggle span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 600 11px/1 system-ui;
+}
+
+#list > li:is(:hover, :focus-within) :is(.del, .video-details-toggle),
+.video-details-toggle[aria-expanded="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.video-details-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
 }
 
 .empty {

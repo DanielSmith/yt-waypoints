@@ -116,8 +116,53 @@ module.exports = async ({ createPopupFixture, flavor }) => {
   assert.equal(shortcuts.els["help-dialog"].open, true);
   await key(flavor === "firefox" ? "h" : "Escape");
   assert.equal(shortcuts.doc.activeElement, shortcuts.els["settings-toggle"]);
+
+  const legacyBackup = {
+    format: "yt-waypoints",
+    version: 2,
+    videos: { [a]: { ...local.videos[a], startNote: "Imported 2.x note" } },
+  };
+  const taggedBackup = {
+    format: "yt-waypoints",
+    version: 3,
+    videos: { [b]: { ...local.videos[b], tags: ["research"] } },
+    macroLibrary: { version: 1, macros: { shortlist: { linkItems: ".research *limit:1*" } } },
+  };
+  const exportsByMode = [];
+  for (const toolsMode of ["everyday", "expanded"]) {
+    const target = await createPopupFixture(
+      { settings: { autoBookmark: false, toolsMode, offerSaveFile: true } },
+      "https://example.com/",
+      { locks: { request: (_name, action) => action() } },
+    );
+    assert.equal(await target.paste(JSON.stringify(legacyBackup)), true);
+    assert.equal(await target.paste(JSON.stringify(taggedBackup)), true);
+    assert.deepEqual(target.data.videos[b].tags, ["research"]);
+    await vm.runInContext("exportsController.copyVideos()", target.context);
+    const exportedText = target.clipboardWrites.at(-1);
+    const exported = JSON.parse(exportedText);
+    assert.equal(exported.version, 3);
+    assert.deepEqual(exported.videos, {
+      [a]: { ...legacyBackup.videos[a], tags: [] },
+      [b]: taggedBackup.videos[b],
+    });
+    assert.deepEqual(exported.macroLibrary, taggedBackup.macroLibrary);
+    assert.equal(target.els["file-save-dialog"].open, true);
+    target.els["file-save-confirm"].click();
+    target.els["file-save-confirm"].click();
+    assert.equal(target.downloads.length, 1);
+    const { href } = target.downloads[0];
+    try {
+      assert.equal(await (await fetch(href)).text(), exportedText);
+    } finally {
+      URL.revokeObjectURL(href);
+    }
+    exportsByMode.push(exportedText);
+  }
+  const [everyday, expanded] = exportsByMode;
+  assert.equal(everyday, expanded, "Everyday and Expanded export identical bookmark JSON");
   console.log(
-    "PASS: row URL/JSON and all-JSON shortcuts, importable single export, filter/modifier/repeat/search safety, modal help isolation and focus restoration",
+    "PASS: row and all-bookmark export, legacy and tagged import in both modes, shortcut and help isolation",
   );
   const transferPopup = await createPopupFixture(local, "https://example.com/");
   transferPopup.els["settings-toggle"].click();

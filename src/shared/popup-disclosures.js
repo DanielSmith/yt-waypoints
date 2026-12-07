@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-// One motion contract for Help, Settings and the on-demand annotation editor.
+// One motion contract for Help, Settings and the inline bookmark panels.
 globalThis.WAYPOINTS_ANIMATE_HEIGHT = (content, from, to) => {
   const DISCLOSURE_DURATION_MS = 500;
   const DISCLOSURE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";

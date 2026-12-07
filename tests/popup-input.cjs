@@ -207,6 +207,7 @@ function createRoutingFixture(profile = {}, factory = currentFactory) {
       return Promise.resolve();
     },
     toggleMarkers: asyncAction("markerVisibility"),
+    toggleToolsMode: asyncAction("toolsMode"),
     setStatus: (message) => log.push(["status", message]),
     closePopup: () => log.push(["closePopup"]),
   });
@@ -291,16 +292,19 @@ async function run() {
   assert.throws(() => shortcuts.matches("toString", "x"), /Unknown popup shortcut/);
   const html = fs.readFileSync(path.join(__dirname, "../src/entrypoints/popup.html"), "utf8");
   const labels = [...html.matchAll(/data-shortcut-label="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(labels.length, 22);
-  assert.equal(new Set(labels).size, 22);
+  assert.equal(labels.length, 24);
+  assert.equal(new Set(labels).size, 24);
   for (const name of labels) assert.ok(shortcuts.label(name));
   console.log(
-    "PASS: immutable shortcut metadata shares exact-case keys and all 22 Help labels without context/dispatch rules",
+    "PASS: immutable shortcut metadata shares exact-case keys and all 24 Help labels without context/dispatch rules",
   );
 
   const cases = [
     [{}, "m", {}, "marker", true],
     [{}, "M", {}, "markerVisibility", true],
+    [{}, "E", { shiftKey: true }, "toolsMode", true],
+    [{}, "e", {}, null, false],
+    [{ active: "search" }, "E", { shiftKey: true }, null, false],
     [{}, "a", {}, "annotation", true],
     [{}, "[", {}, "markerNavigation", true],
     [{}, "]", {}, "markerNavigation", true],

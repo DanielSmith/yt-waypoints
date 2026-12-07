@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // A detached, minimal query view. No independently editable bookmark library.
 import "./youtube-values.js";
+import "./marker-data.js";
 import { readVideoTags } from "./alap-data.mjs";
 import { readPostedTime } from "./alap-posted-time.mjs";
 const { isVideoId, channelUrlSegment } = globalThis.WAYPOINTS_YOUTUBE_VALUES;
@@ -15,7 +16,7 @@ function scalar(record, field) {
 const text = (value) => (typeof value === "string" ? value : "");
 const positive = (value) =>
   typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
-export function createVideoCatalog(videos) {
+export function createVideoCatalog(videos, { includeAnnotations = false, includeRegexAnnotations = false } = {}) {
   if (!Array.isArray(videos)) throw new Error("Search requires a video array.");
   const seen = new Set(),
     records = [],
@@ -32,16 +33,23 @@ export function createVideoCatalog(videos) {
     const id = scalar(video, "id");
     if (!isVideoId(id) || seen.has(id)) throw new Error("Search requires unique, valid video IDs.");
     seen.add(id);
+    const key = `video_${records.length}`;
     const record = {
       id,
+      key,
       title: text(scalar(video, "title")),
       channelName: text(scalar(video, "channelName")),
       channelHandle: channelUrlSegment(scalar(video, "channelUrl")),
       tags: readVideoTags(video),
     };
-    const key = `video_${records.length}`;
+    if (includeAnnotations || includeRegexAnnotations) {
+      record.annotations = [
+        text(scalar(video, "startNote")),
+        ...(scalar(video, "markers") ?? []).map(globalThis.WAYPOINTS_MARKERS.annotation),
+      ];
+    }
     allLinks[key] = {
-      tags: [...record.tags],
+      tags: record.tags.map((tag) => tag.toLowerCase()),
       label: record.title,
       title: record.title,
       channel: record.channelName,
@@ -54,14 +62,22 @@ export function createVideoCatalog(videos) {
   }
   return { records, allLinks, videoIds };
 }
-export function matchVideoText(records, text, { includeChannelNames = true } = {}) {
+export function matchVideoText(records, text, {
+  includeChannelNames = true,
+  includeTags = false,
+  includeAnnotations = false,
+  descriptionIds,
+} = {}) {
   const needle = text.toLocaleLowerCase();
   return records
     .filter(
       (record) =>
         !needle ||
         record.title.toLocaleLowerCase().includes(needle) ||
-        record.tags.some((tag) => tag.includes(needle)) ||
+        (includeTags && record.tags.some((tag) => tag.toLowerCase().includes(needle))) ||
+        (includeAnnotations &&
+          record.annotations?.some((note) => note.toLocaleLowerCase().includes(needle))) ||
+        descriptionIds?.has(record.id) ||
         (includeChannelNames &&
           [record.channelName, record.channelHandle].some((value) =>
             value.toLocaleLowerCase().includes(needle),

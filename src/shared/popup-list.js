@@ -21,6 +21,8 @@ globalThis.WAYPOINTS_CREATE_POPUP_LIST = ({
   setStatus,
   refresh,
   markers,
+  isVideoDetailsOpen = () => false,
+  openVideoDetails,
 }) => {
   let activeScrubber = null;
   const { seekTo, deleteVideo, restoreTrashVideo } = actions;
@@ -126,7 +128,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_LIST = ({
     // Native range dragging must retain the same DOM node until release/cancel.
     // Keep the single editor, its source row, focus and draft stable while
     // background autosave/chapter/storage snapshots update. Closing refreshes.
-    if (activeScrubber || markers.editorOpen) return;
+    if (activeScrubber || markers.editorOpen || isVideoDetailsOpen()) return;
     updateHeaderMode();
     const query = searchEl.value.trim();
     clearSearchEl.hidden = searchEl.value.length === 0;
@@ -145,10 +147,11 @@ globalThis.WAYPOINTS_CREATE_POPUP_LIST = ({
     const videos = result.ids.map((id) => byId.get(id));
     // Keep keyboard focus on the same row or slider across re-renders.
     const focusedId = document.activeElement?.dataset?.id;
+    const focusedInfo = document.activeElement?.classList.contains("video-details-toggle");
     const focusedSlider =
       document.activeElement?.type === "range" && document.activeElement.classList.contains("bar");
     listEl.replaceChildren();
-    if (!videos.length) {
+    if (!videos.length && !result.descriptionPending) {
       const li = document.createElement("li");
       li.className = "empty";
       li.textContent = result.error
@@ -260,6 +263,23 @@ globalThis.WAYPOINTS_CREATE_POPUP_LIST = ({
         restoreLabel.append(restore, label);
         li.append(restoreLabel);
       }
+      if (settings.toolsMode === "expanded" && openVideoDetails) {
+        const button = document.createElement("button");
+        button.className = "video-details-toggle";
+        button.type = "button";
+        button.dataset.id = v.id;
+        button.title = "Video info (i)";
+        button.setAttribute("aria-label", `Video info for ${v.title || v.id}`);
+        button.setAttribute("aria-controls", "video-details-panel");
+        button.setAttribute("aria-expanded", "false");
+        button.setAttribute("aria-keyshortcuts", "I");
+        const icon = document.createElement("span");
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = "i";
+        button.append(icon);
+        button.addEventListener("click", () => openVideoDetails(v, inTrash));
+        li.append(button);
+      }
       li.append(del);
       listEl.append(li);
     }
@@ -269,7 +289,9 @@ globalThis.WAYPOINTS_CREATE_POPUP_LIST = ({
       pendingFocusIndex = null;
     } else if (focusedId) {
       const row = listEl.querySelector(`.main[data-id="${CSS.escape(focusedId)}"]`);
-      if (row) (focusedSlider ? row.querySelector(".bar") || row : row).focus();
+      const info = focusedInfo &&
+        listEl.querySelector(`.video-details-toggle[data-id="${CSS.escape(focusedId)}"]`);
+      if (row) (info || (focusedSlider && row.querySelector(".bar")) || row).focus();
       else headerControl().focus();
     }
   }

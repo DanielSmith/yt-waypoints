@@ -11,13 +11,16 @@ Chrome, and Brave.
 
 ## Start using Waypoints
 
+Open YT Waypoints from the toolbar icon or with **Command+Shift+Y** on macOS
+(**Ctrl+Shift+Y** on Windows/Linux). Exit video fullscreen before opening the
+popup.
+
 These features work with the default settings; no setup in Settings is needed.
 
 ### Add a waypoint
 
 Open a YouTube video, then click the YT Waypoints toolbar icon or press
-**Command+Shift+Y on macOS**, **Ctrl+Shift+Y elsewhere**. Exit video fullscreen
-before opening the popup.
+**Command+Shift+Y** on macOS (**Ctrl+Shift+Y** on Windows/Linux).
 
 Opening the popup automatically bookmarks a new video at its current position.
 While a bookmarked video plays, its saved position updates every 5 seconds,
@@ -48,8 +51,10 @@ switches to an existing tab for that video when available, or opens it at the sa
 
 ### Search your collection
 
-Press **/** to focus search, then type part of a title, saved tag, channel
+Press **/** to focus search, then type part of a title, channel
 name, or channel handle such as **@Business**. Ordinary text ignores case.
+In Expanded, open **Search fields** to include tags, saved descriptions,
+or annotations for this session. The Search workspace has the same controls.
 Use `.research` for an exact tag, `.research + .history` for both tags, or
 `@watchlist` to run a saved macro. A matching macro name takes precedence over
 a handle. Use quotes, such as `"@Business"`, to search literally.
@@ -182,7 +187,8 @@ Shift distance from its default of **×3** to a multiplier from 1–10.
 
 - **Show thumbnails (t)** is on by default. Turn it off to hide images, or press
   lowercase **t** outside search to toggle the same preference.
-- **Include channel names in search** is on by default. Turn it off to match titles and tags only. When enabled, it also matches the last part of channel URLs, such as
+- **Include channel names in search** is on by default. When enabled, it
+  matches channel names and the last part of channel URLs, such as
   **@Business**. Available channel names still appear beneath titles.
 
 ### Manage trash and deletion
@@ -277,7 +283,7 @@ Letter shortcuts leave search typing and Command/Ctrl/Alt combinations alone.
 Single-row copy commands require a focused row; Shift+C also works in Settings.
 The in-popup help shows your configured scrub distance and multiplier.
 
-## Custom color themes (3.0 alpha)
+## Custom color themes
 
 In **Settings → Appearance**, import a local Ghostty/iTerm theme or a Waypoints
 backup, preview it, then save or cancel. Firefox opens the file picker from a
@@ -424,9 +430,10 @@ After building, reload the extension and existing YouTube tabs.
   `yt-waypoints-chrome/`. For an existing installation at that path, use Reload.
 - Brave: the same steps at `brave://extensions` with the Chrome directory.
 
-Both production builds use the browser’s normal toolbar popup and action shortcut, with
-no background handler or service worker. Firefox uses the extension
-ID `yt-waypoints@local`. Keep this ID stable for future releases.
+Both production builds use the browser’s normal toolbar popup and action
+shortcut. Playback autosaves go to a local IndexedDB bookmark store through
+Chrome’s service worker or Firefox’s background event page. Firefox uses the
+extension ID `yt-waypoints@local`. Keep this ID stable for future releases.
 
 The launch shortcut is **Open YT Waypoints menu**. Defaults:
 
@@ -449,7 +456,7 @@ npm test
 This builds both flavors, runs popup interaction tests against each built
 package, exercises independent contexts against shared asynchronous storage,
 and checks packaging and reproducibility. The manifests and ZIPs are
-also checked for the absence of fullscreen/background/worker files. Tests use
+also checked for the expected background entrypoint and browser permissions. Tests use
 mock browser/DOM objects; live acceptance testing remains necessary. Local store-submission notes, when present, contain the checks and upload steps.
 
 An optional real-DOM keyboard regression runs against each built adapter in
@@ -488,3 +495,8 @@ the built-in image-generation tool, then resized for browser icons.
 
 YT Waypoints is licensed under the [Apache License, Version 2.0](LICENSE).
 The license is included in both extension packages and the reviewer source ZIP.
+
+### Support
+
+YT Waypoints is free and open source. If you find it useful, please support
+development on [Ko-fi ↗](https://ko-fi.com/dansmithcreativetech).

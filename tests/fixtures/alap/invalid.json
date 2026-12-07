@@ -1,5 +1,5 @@
 {
-  "tags": [["new-york"], ["New_York"], ["new york"], ["_nyc"], ["nyc", "nyc"], [null]],
+  "tags": [["new-york"], ["new york"], ["Café"], [""], [null]],
   "macros": [
     { "bad-name": { "linkItems": ".nyc" } },
     { "a": { "linkItems": "@missing" } },

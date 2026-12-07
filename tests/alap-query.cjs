@@ -53,12 +53,50 @@ async function main() {
     videos.map((v) => v.id),
   );
   assert.deepEqual(ids("mr. smith"), [videos[2].id]);
-  assert.deepEqual(ids("interview"), [videos[1].id, videos[2].id]);
+  assert.deepEqual(ids("interview"), [videos[1].id]);
   assert.deepEqual(ids("civic"), [videos[0].id]);
   assert.deepEqual(searchVideos(videos, "civic", { includeChannelNames: false }).ids, []);
-  for (const text of ["Mr. Smith", "name@example.com", "https://example.com"])
+  const [first, second, third] = videos;
+  const deeper = [
+    { ...first, startNote: "Check the archive" },
+    { ...second, markers: [{ note: "Read the archive" }] },
+    { ...third, markers: [{ note: "Read the archive", removed: true }] },
+  ];
+  assert.deepEqual(searchVideos(deeper, "archive").ids, []);
+  assert.deepEqual(searchVideos(deeper, "ARCHIVE", { includeAnnotations: true }).ids, [
+    first.id, second.id,
+  ]);
+  assert.deepEqual(searchVideos(deeper, "archive", {
+    includeAnnotations: true,
+    descriptionIds: new Set([first.id, third.id, "missing"]),
+  }).ids, [first.id, second.id, third.id]);
+  assert.deepEqual(ids("finish"), []);
+  assert.deepEqual(searchVideos(deeper, "finish", { includeTags: true }).ids, [third.id]);
+  const mixed = [{ ...first, tags: ["ThisTag", "thistag", "_Second__"] }];
+  assert.deepEqual(searchVideos(mixed, ".THISTAG + ._second__").ids, [first.id]);
+  assert.deepEqual(searchVideos(mixed, "thistag", { includeTags: true }).ids, [first.id]);
+  const withPatterns = {
+    ...macros,
+    place: { pattern: "^(nyc|sf) " },
+    channel: { pattern: "^civic" },
+    city_interview: { linkItems: "/place/l + .interview *limit:1*" },
+  };
+  const regexIds = (query, options = {}) => searchVideos(videos, query, { macros: withPatterns, ...options }).ids;
+  assert.deepEqual(regexIds("/place/l"), [videos[0].id, videos[1].id]);
+  assert.deepEqual(regexIds("@place"), [videos[0].id, videos[1].id]);
+  assert.deepEqual(regexIds("@city_interview"), [videos[1].id]);
+  assert.deepEqual(regexIds("/place/t"), []);
+  assert.deepEqual(regexIds("/channel/"), [videos[0].id]);
+  assert.deepEqual(regexIds("/channel/", { includeChannelNames: false }), []);
+  assert.throws(() => regexIds(Array(6).fill("@place").join(" | ")), /at most five/);
+  assert.throws(() => regexIds("/missing/"), /unknown regex/);
+  for (const pattern of ["(a+)+", "(a|aa)*", "a+a*", "(?=a)", "(a)\\1", "(a\\\\)+", "a{129}", "a|b|c|d|e", "a".repeat(257)])
+    assert.throws(() => searchVideos(videos, "@bad", { macros: { bad: { pattern } } }));
+  const many = Array.from({ length: 105 }, (_, index) => ({ id: String(index).padStart(11, "0"), title: "NYC recording" }));
+  assert.equal(searchVideos(many, "/place/l", { macros: withPatterns }).ids.length, 100);
+  for (const text of ["Mr. Smith", "name@example.com", "https://example.com", "/home/downloads"])
     assert.equal(classifySearchInput(text).kind, "text");
-  for (const text of [".", "@", "(.nyc | .sf)", "@cities"])
+  for (const text of [".", "@", "(.nyc | .sf)", "@cities", "/place/l", "(/place/ | .nyc)"])
     assert.equal(classifySearchInput(text).kind, "alap");
   const hostile = [
     ":web:https://example.com:",
@@ -130,6 +168,48 @@ async function main() {
     videos[2].id,
   ]);
   assert.throws(() => prepareAlapQuery("@m0", chain(11)), /nesting/);
+  const richVideos = [
+    {
+      id: "aaaaaaaaaaa",
+      title: "Ordinary title",
+      channelName: "Channel A",
+      startNote: "Pinned intro note",
+      markers: [{ id: "u:1", t: 30, origin: "user", label: "Part 1", note: "Deep dive on indexing" }],
+    },
+    {
+      id: "bbbbbbbbbbb",
+      title: "Another video",
+      channelName: "Channel B",
+    },
+  ];
+  const regexMacros = {
+    note_match: { pattern: "deep dive" },
+    start_match: { pattern: "pinned intro" },
+    desc_match: { pattern: "hidden gem" },
+  };
+  const savedDescriptions = {
+    bbbbbbbbbbb: `${"x".repeat(1500)} contains a Hidden Gem in the description`,
+  };
+  assert.deepEqual(searchVideos(richVideos, "/note_match/n", { macros: regexMacros }).ids, ["aaaaaaaaaaa"]);
+  assert.deepEqual(searchVideos(richVideos, "/start_match/n", { macros: regexMacros }).ids, ["aaaaaaaaaaa"]);
+  assert.deepEqual(searchVideos(richVideos, "/note_match/l", { macros: regexMacros }).ids, []);
+  assert.deepEqual(
+    searchVideos(richVideos, "/desc_match/d", { macros: regexMacros, descriptions: savedDescriptions }).ids,
+    ["bbbbbbbbbbb"],
+  );
+  assert.deepEqual(
+    searchVideos(richVideos, "/desc_match/n", { macros: regexMacros, descriptions: savedDescriptions }).ids,
+    [],
+  );
+  assert.deepEqual(
+    searchVideos(richVideos, "/note_match/ | /desc_match/a", {
+      macros: regexMacros,
+      descriptions: savedDescriptions,
+    }).ids,
+    ["aaaaaaaaaaa", "bbbbbbbbbbb"],
+  );
+  assert.deepEqual(searchVideos(richVideos, "deep dive").ids, []);
+  assert.deepEqual(searchVideos(richVideos, "deep dive", { includeAnnotations: true }).ids, ["aaaaaaaaaaa"]);
   assert.equal(JSON.stringify(videos), original);
   const catalog = createVideoCatalog(videos);
   assert.equal(

@@ -6,6 +6,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_EXPORTS = ({
   formats,
   transfer,
   readMacroLibrary,
+  readDescriptions,
   player,
   getSettings,
   getVideos,
@@ -152,7 +153,8 @@ globalThis.WAYPOINTS_CREATE_POPUP_EXPORTS = ({
     let text;
     try {
       const library = allVideos ? await readMacroLibrary() : undefined;
-      text = transfer.stringify(videos, library);
+      const descriptions = await readDescriptions?.(Object.keys(videos));
+      text = transfer.stringify(videos, library, descriptions);
     } catch (error) {
       return setStatus(`Could not prepare backup: ${error.message}`);
     }
@@ -249,7 +251,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_EXPORTS = ({
 
   function init() {
     initTranscriptControls();
-    copyVideosEl.addEventListener("click", () => copyVideos());
+    copyVideosEl?.addEventListener("click", () => copyVideos());
     document.addEventListener("focusin", (event) => {
       if (event.target?.dataset?.id) transcriptTargetId = event.target.dataset.id;
     });

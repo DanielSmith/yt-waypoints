@@ -105,7 +105,8 @@ async function main() {
   assert.equal(search("episode").resultCount, 4);
   assert.deepEqual(search("alpha").ids, ids([1, 2, 5]));
   assert.deepEqual(search("alpha", { includeChannelNames: false }).ids, []);
-  assert.deepEqual(search("watch").ids, ids([0, 1, 2, 3, 4, 5]));
+  assert.deepEqual(search("watch").ids, []);
+  assert.deepEqual(search("watch", { includeTags: true }).ids, ids([0, 1, 2, 3, 4, 5]));
   assert.equal(search("a * b").kind, "text");
   assert.throws(() => search(".missing *sort:url*"), /sort field/);
 

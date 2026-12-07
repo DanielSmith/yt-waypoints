@@ -117,7 +117,8 @@ export async function fetchCreatorTags(api, id) {
 }
 
 export function creatorTagOptions(keywords, tags, removedTags) {
-  const seen = new Set(tags);
+  const seen = new Set(tags.map((tag) => tag.toLowerCase()));
+  const removed = new Set([...removedTags].map((tag) => tag.toLowerCase()));
   return keywords.map((original) => {
     let tag;
     try {
@@ -127,7 +128,7 @@ export function creatorTagOptions(keywords, tags, removedTags) {
     }
     const present = seen.has(tag);
     seen.add(tag);
-    if (removedTags.has(tag)) return { original, tag, reason: "Removed in this draft." };
+    if (removed.has(tag)) return { original, tag, reason: "Removed in this draft." };
     if (present) return { original, tag, reason: "Already added or suggested." };
     return { original, tag };
   });

@@ -67,6 +67,19 @@ function color([L, a, b]) {
 }
 const mix = (a, b, weight) =>
   color(lab(a).map((value, index) => value * (1 - weight) + lab(b)[index] * weight));
+
+export function adjustSourcePalette(source, { spread, saturation }) {
+  if (spread === 1 && saturation === 1) return source;
+  const adjust = (value) => {
+    const [lightness, a, b] = lab(value);
+    return color([0.5 + (lightness - 0.5) * spread, a * saturation, b * saturation]);
+  };
+  return {
+    ...Object.fromEntries(Object.entries(source).filter(([key]) => key !== "palette")
+      .map(([key, value]) => [key, adjust(value)])),
+    palette: Object.fromEntries(Object.entries(source.palette).map(([slot, value]) => [slot, adjust(value)])),
+  };
+}
 function repair(candidate, constraints, fallback) {
   const passes = (value) =>
     constraints.every(([surface, ratio]) => contrastRatio(value, surface) >= ratio);

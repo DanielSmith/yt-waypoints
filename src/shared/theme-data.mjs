@@ -129,7 +129,7 @@ function normalizeSource(value) {
     ["format", "converterVersion", "palette", "name", "attribution"],
     ["format", "converterVersion", "palette"],
   );
-  if (!["ghostty", "iterm", "builtin"].includes(source.format)) fail("unsupported source format");
+  if (!["ghostty", "iterm", "image", "builtin"].includes(source.format)) fail("unsupported source format");
   if (!Number.isSafeInteger(source.converterVersion) || source.converterVersion < 1)
     fail("invalid converter version");
   const result = {

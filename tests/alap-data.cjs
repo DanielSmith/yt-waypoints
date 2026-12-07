@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 async function main() {
   const data = await import("../src/shared/alap-data.mjs");
   const {
@@ -31,13 +32,85 @@ async function main() {
   for (const input of ["東京", "---", "", "a\u0000b", "x".repeat(257)])
     assert.throws(() => suggestTagSlug(input));
   for (const value of invalid.tags) assert.throws(() => normalizeVideoTags(value));
+  assert.deepEqual(normalizeVideoTags(["ThisTag", "thistag", "_Second__"]), ["_Second__", "ThisTag"]);
+  const {
+    descriptionTags,
+    extractYouTubeDescription,
+    fetchYouTubeDescription,
+    readYouTubeDescription,
+  } = await import("../src/shared/video-description.mjs");
+  assert.deepEqual(descriptionTags("#Café #Grand-Theft #東京 https://example.org/page#skip ( #Two )"), [
+    "Cafe", "Grand_Theft", "Two",
+  ]);
+  const videoId = "LD4a9IpoLMQ";
+  assert.equal(
+    extractYouTubeDescription(
+      `<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"${videoId}","shortDescription":"Line 1\\nWith \\"quotes\\" and {braces} #TagOne"}};</script>`,
+      videoId,
+    ).description,
+    'Line 1\nWith "quotes" and {braces} #TagOne',
+  );
+  assert.equal(
+    extractYouTubeDescription(
+      `<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"${videoId}","shortDescription":""}};</script>`,
+      videoId,
+    ).description,
+    "",
+  );
+  assert.match(
+    extractYouTubeDescription(
+      `<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"aaaaaaaaaaa","shortDescription":"Wrong video"}};</script>`,
+      videoId,
+    ).error,
+    /description/,
+  );
+  assert.match(extractYouTubeDescription("<html>no player data</html>", videoId).error, /description/);
+  const fetched = await fetchYouTubeDescription(videoId, async (url, options) => {
+    assert.equal(url, `https://www.youtube.com/watch?v=${videoId}`);
+    assert.equal(options.credentials, "include");
+    return {
+      ok: true,
+      url,
+      text: async () =>
+        `<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"${videoId}","shortDescription":"Fetched directly"}};</script>`,
+    };
+  });
+  assert.equal(fetched.description, "Fetched directly");
+  assert.match(
+    (await fetchYouTubeDescription(videoId, async () => ({
+      ok: true,
+      url: "https://consent.youtube.com/m",
+      text: async () => "",
+    }))).error,
+    /Could not load/,
+  );
+  assert.match(
+    (await fetchYouTubeDescription(videoId, async () => ({ ok: false, status: 500 }))).error,
+    /Could not load/,
+  );
+  const nodes = [{ textContent: "" }];
+  const watch = { getAttribute: () => videoId,
+    querySelector: () => ({ querySelectorAll: () => nodes }) };
+  const context = vm.createContext({
+    URLSearchParams, location: { pathname: "/watch", search: "?v=" + videoId },
+    document: { querySelector: (selector) => selector.startsWith("ytd-watch-flexy") ? watch : null },
+  });
+  const readDescription = vm.runInContext(`(${readYouTubeDescription})`, context);
+  assert.match(readDescription(videoId).error, /full description/);
+  context.wrappedJSObject = { ytInitialPlayerResponse: { videoDetails: {
+    videoId, shortDescription: "Full text before opening YouTube’s expander.",
+  } } };
+  assert.equal(readDescription(videoId).description, "Full text before opening YouTube’s expander.");
+  context.wrappedJSObject.ytInitialPlayerResponse.videoDetails.videoId = "aaaaaaaaaaa";
+  nodes.push({ textContent: "Rendered full text." });
+  assert.equal(readDescription(videoId).description, "Rendered full text.");
   for (const value of invalid.macros) assert.throws(() => normalizeMacros(value));
   assert.deepEqual(readVideoTags({ title: "old bookmark" }), []);
   assert.deepEqual(resolveImportedTags({ tags: ["nyc"] }, {}), ["nyc"]);
   assert.deepEqual(resolveImportedTags({ tags: ["nyc"] }, { tags: [] }), []);
   assert.deepEqual(resolveImportedTags({ tags: ["nyc"] }, { tags: ["sf"] }), ["sf"]);
   assert.deepEqual(resolveImportedTags({}, {}), []);
-  for (const value of [undefined, null, "nyc", {}, ["NYC"]])
+  for (const value of [undefined, null, "nyc", {}, ["NYC!"]])
     assert.throws(() => resolveImportedTags({}, { tags: value }));
   const source = { tags: ["sf", "nyc"] };
   const read = readVideoTags(source);

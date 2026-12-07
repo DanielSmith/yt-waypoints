@@ -8,14 +8,17 @@ import {
   readITermColors,
 } from "./theme-readers.mjs";
 import { convertTheme, themeSlug } from "./theme-convert.mjs";
+import { imageThemeSource, isThemeImage, readThemeImage } from "./theme-image.mjs";
 import { downloadFile } from "./file-download.mjs";
+
+const sourceLabels = { ghostty: "Ghostty", iterm: "iTerm XML", image: "Image palette" };
 
 export function createThemeImportController({
   document,
   service,
   getSelection,
   setStatus,
-  openPicker,
+  editor,
 }) {
   const $ = (id) => document.getElementById(id);
   let draft = null,
@@ -26,12 +29,21 @@ export function createThemeImportController({
     $("theme-message").textContent = text;
     $("theme-message").classList.toggle("error", error);
   }
+  function showDraft(visible) {
+    $("theme-import-preview").hidden = !visible;
+    for (const id of ["theme-draft-actions", "theme-draft-details"]) {
+      const element = $(id);
+      if (element) element.hidden = !visible;
+    }
+  }
   function refresh() {
     const custom = service.choices.some(
       (item) => item.id === getSelection() && item.id.startsWith("theme:"),
     );
     $("theme-export").disabled = busy || Boolean(draft) || !custom;
     $("theme-remove").disabled = busy || Boolean(draft) || !custom;
+    const edit = $("theme-edit-selected");
+    if (edit) edit.disabled = busy || Boolean(draft) || !custom;
     $("theme-backup").disabled =
       busy || !service.choices.some((item) => item.id.startsWith("theme:"));
     for (const id of [
@@ -46,6 +58,7 @@ export function createThemeImportController({
     ])
       $(id).disabled = busy;
     $("theme-import-save").disabled = busy || !previewValid;
+    editor?.setBusy(busy);
   }
   function chosen() {
     return Number($("theme-import-choice").value) || 0;
@@ -68,17 +81,25 @@ export function createThemeImportController({
         : original.id;
       theme = normalizeTheme({ ...original, name, id });
       draft.pending = draft.pending.map((item, index) => (index === chosen() ? theme : item));
+    } else if (draft.saved && !editor.isAdjusted() && $("theme-import-appearance").value === draft.saved.appearance) {
+      draft.id ||= `theme:${crypto.randomUUID()}`;
+      theme = normalizeTheme({ ...draft.saved, id: draft.id, name: $("theme-import-name").value.trim() });
     } else {
-      const result = convertTheme(draft.source, $("theme-import-name").value, draft.filename, {
-        appearance: $("theme-import-appearance").value,
-      });
+      const appearance = $("theme-import-appearance").value;
+      const original = draft.image ? imageThemeSource(draft.image, appearance, editor?.adjustments()) : draft.source;
+      const source = editor ? editor.source(original, { image: Boolean(draft.image) }) : original;
+      const result = convertTheme(source, $("theme-import-name").value, draft.filename, { appearance });
       draft.id ||= result.theme.id;
       theme = { ...result.theme, id: draft.id };
+      if (draft.saved) theme.source = { ...draft.saved.source, ...result.theme.source,
+        name: draft.saved.source.name ?? result.theme.source.name,
+        attribution: draft.saved.source.attribution ?? result.theme.source.attribution,
+      };
       diagnostics = result.diagnostics;
     }
     draft.theme = theme;
-    $("theme-import-format").textContent =
-      `${draft.native ? "Waypoints backup" : draft.source.format === "ghostty" ? "Ghostty" : "iTerm XML"} · ${theme.appearance}`;
+    const format = draft.native ? "Waypoints backup" : draft.saved ? "Saved theme" : sourceLabels[theme.source.format];
+    $("theme-import-format").textContent = `${format} · ${theme.appearance}`;
     $("theme-import-notes").textContent = diagnostics
       ? `${diagnostics.contrast.checks} contrast checks passed.\n${diagnostics.adjustments.map((item) => `${item.role}: ${item.from} → ${item.to}`).join("\n")}\n${diagnostics.fallbacks.map((item) => `${item.role}: ${item.reason}`).join("\n")}`
       : "Saved colors and converter revision are preserved without reconversion.";
@@ -103,6 +124,7 @@ export function createThemeImportController({
       const theme = buildTheme();
       await service.preview(theme);
       if (token !== revision) return;
+      editor?.show(theme);
       previewValid = true;
       $("theme-import-save").disabled = false;
       const duplicate = service.choices.some(
@@ -127,85 +149,110 @@ export function createThemeImportController({
     const token = ++revision;
     previewValid = false;
     draft = null;
-    $("theme-import-preview").hidden = true;
+    editor?.clear();
+    showDraft(false);
     await service.cancelPreview();
     if (token !== revision) return;
     message("");
     refresh();
     if (focus) $("theme-import").focus();
   }
-  async function loadFile(file) {
+  async function readFileDraft(file, token) {
+    if (isThemeImage(file)) {
+      const image = await readThemeImage(file);
+      return { native: false, image, filename: file.name };
+    }
+    if (file.size > THEME_LIMITS.backupBytes) throw new Error("Theme file exceeds 1 MiB.");
+    if (file.size > THEME_LIMITS.sourceFileBytes) {
+      const prefix = await file.slice(0, THEME_LIMITS.sourceFileBytes).text();
+      const content = prefix.trimStart().replace(/^\uFEFF/, "");
+      if (content && !content.startsWith("{"))
+        throw new Error("Terminal theme files must be at most 256 KiB.");
+    }
+    const buffer = await file.arrayBuffer();
+    if (token !== revision) return;
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    const format = detectThemeFormat(text);
+    if (format === "waypoints") {
+      const backup = normalizeThemeBackup(JSON.parse(checkThemeText(text, THEME_LIMITS.backupBytes)));
+      const themes = backup.format === "yt-waypoints-theme" ? [backup.theme] : backup.themes;
+      return { native: true, themes, pending: themes, renameIds: {}, filename: file.name };
+    }
+    const source = format === "ghostty" ? readGhosttyColors(text) : format === "iterm" ? readITermColors(text) : null;
+    if (!source) throw new Error("Choose Ghostty, iTerm .itermcolors, Waypoints theme JSON, or an image.");
+    return { native: false, source, filename: file.name };
+  }
+  function startDraft(next, name, imageFile) {
+    draft = next;
+    const choices = $("theme-import-choice");
+    choices.replaceChildren();
+    if (draft.native) {
+      for (const [index, theme] of draft.themes.entries()) {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = `${theme.name} (${theme.id.slice(6)})`;
+        choices.append(option);
+      }
+    }
+    choices.value = "0";
+    $("theme-import-choice-label").hidden = !draft.native || draft.themes.length < 2;
+    $("theme-import-conflict-label").hidden = !draft.native;
+    $("theme-import-conflict").value = "error";
+    $("theme-import-appearance-label").hidden = draft.native;
+    $("theme-import-appearance").value = draft.saved?.appearance ?? "auto";
+    $("theme-import-name").value = draft.native ? draft.themes[0].name : name;
+    $("theme-import-save").textContent = draft.native ? "Restore themes" : draft.saved ? "Save copy and use" : "Save and use";
+    $("theme-import-description").textContent = draft.native
+      ? `Restore ${draft.themes.length} theme${draft.themes.length === 1 ? "" : "s"}. Your current selection stays unchanged.`
+      : draft.saved ? "Save your edits as a copy."
+        : "Preview the colors, then save this theme and use it. Cancel returns to your saved selection.";
+    showDraft(true);
+    editor?.start(!draft.native, imageFile);
+    refresh();
+  }
+  async function editSelected() {
+    if (!editor || busy || draft) return;
+    const saved = service.selectedTheme(getSelection());
+    if (!saved.id) return;
+    const token = ++revision;
+    const name = (themeSlug(saved.name).slice(0, 75).replace(/-+$/, "") || "theme") + "-copy";
+    startDraft({
+      native: false, saved, filename: "",
+      source: { format: saved.source.format, palette: saved.source.palette },
+    }, name);
+    await preview();
+    if (token === revision) $("theme-import-name").focus({ preventScroll: true });
+  }
+  async function loadFile(file, { fromClipboard = false } = {}) {
     if (!file || busy) return;
     const token = ++revision;
     draft = null;
+    editor?.clear();
     previewValid = false;
-    $("theme-import-preview").hidden = true;
+    showDraft(false);
     for (const id of ["theme-import-format", "theme-import-notes", "theme-import-credits"])
       $(id).textContent = "";
     await service.cancelPreview();
     if (token !== revision) return;
     try {
-      if (file.size > THEME_LIMITS.backupBytes) throw new Error("Theme file exceeds 1 MiB.");
-      if (file.size > THEME_LIMITS.sourceFileBytes) {
-        const prefix = await file.slice(0, THEME_LIMITS.sourceFileBytes).text();
-        const content = prefix.trimStart().replace(/^\uFEFF/, "");
-        if (content && !content.startsWith("{"))
-          throw new Error("Terminal theme files must be at most 256 KiB.");
-      }
-      const buffer = await file.arrayBuffer();
+      const next = await readFileDraft(file, token);
       if (token !== revision) return;
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-      const format = detectThemeFormat(text);
-      if (format === "waypoints") {
-        const backup = normalizeThemeBackup(
-          JSON.parse(checkThemeText(text, THEME_LIMITS.backupBytes)),
-        );
-        const themes = backup.format === "yt-waypoints-theme" ? [backup.theme] : backup.themes;
-        if (!themes.length) {
-          message("This theme collection is empty. Nothing changed.");
-          return;
-        }
-        draft = { native: true, themes, pending: themes, renameIds: {}, filename: file.name };
-      } else {
-        const source =
-          format === "ghostty"
-            ? readGhosttyColors(text)
-            : format === "iterm"
-              ? readITermColors(text)
-              : null;
-        if (!source)
-          throw new Error("Choose Ghostty, iTerm .itermcolors, or a Waypoints theme backup.");
-        draft = { native: false, source, filename: file.name };
+      if (next.native && !next.themes.length) {
+        message("This theme collection is empty. Nothing changed.");
+        return;
       }
-      $("theme-import-choice").replaceChildren();
-      if (draft.native)
-        for (const [index, theme] of draft.themes.entries()) {
-          const option = document.createElement("option");
-          option.value = String(index);
-          option.textContent = `${theme.name} (${theme.id.slice(6)})`;
-          $("theme-import-choice").append(option);
-        }
-      $("theme-import-choice").value = "0";
-      $("theme-import-choice-label").hidden = !draft.native || draft.themes.length < 2;
-      $("theme-import-conflict-label").hidden = !draft.native;
-      $("theme-import-conflict").value = "error";
-      $("theme-import-appearance-label").hidden = draft.native;
-      $("theme-import-appearance").value = "auto";
-      $("theme-import-name").value = draft.native
-        ? draft.themes[0].name
+      if (fromClipboard) next.filename = "";
+      const name = next.image
+        ? themeSlug(next.filename.replace(/\.[^.]+$/, "")) || (fromClipboard ? "clipboard-image" : "image-theme")
         : themeSlug(file.name.replace(/\.(?:ghostty|itermcolors|json|txt)$/i, ""));
-      $("theme-import-save").textContent = draft.native ? "Restore themes" : "Save and use";
-      $("theme-import-description").textContent = draft.native
-        ? `Restore ${draft.themes.length} theme${draft.themes.length === 1 ? "" : "s"}. Your current selection stays unchanged.`
-        : "Preview the colors, then save this theme and use it. Cancel returns to your saved selection.";
-      $("theme-import-preview").hidden = false;
-      refresh();
+      startDraft(next, name, next.image ? file : undefined);
       await preview();
       if (token === revision) $("theme-import-name").focus({ preventScroll: true });
     } catch (error) {
       if (token !== revision) return;
       draft = null;
-      $("theme-import-preview").hidden = true;
+      editor?.clear();
+      showDraft(false);
       await service.cancelPreview();
       if (token !== revision) return;
       message(error.message, true);
@@ -275,19 +322,7 @@ export function createThemeImportController({
     }
   }
   function init() {
-    if (openPicker) {
-      $("theme-import").textContent = "Import themes in a tab…";
-      $("theme-import-help").textContent =
-        "Firefox can close this popup during file selection. Opens a local theme tab; saved themes appear here too.";
-    }
-    $("theme-import").addEventListener("click", async () => {
-      if (!openPicker) return $("theme-file").click();
-      try {
-        await openPicker();
-      } catch (error) {
-        message(`Could not open theme manager: ${error.message}`, true);
-      }
-    });
+    $("theme-import").addEventListener("click", () => $("theme-file").click());
     $("theme-file").addEventListener("change", () => {
       loadFile($("theme-file").files?.[0]);
       $("theme-file").value = "";
@@ -344,6 +379,9 @@ export function createThemeImportController({
     init,
     cancel,
     loadFile,
+    preview,
+    editSelected,
+    get hasDraft() { return Boolean(draft); },
     get isBusy() {
       return busy;
     },

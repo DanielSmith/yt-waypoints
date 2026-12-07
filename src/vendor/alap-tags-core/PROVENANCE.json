@@ -1,6 +1,6 @@
 {
   "name": "Waypoints Alap tag core",
-  "revision": "waypoints-refiners-r2",
+  "revision": "waypoints-named-regex",
   "upstream": {
     "repository": "https://github.com/DanielSmith/alap",
     "commit": "cb211f81271506cf6508059394390d869d99d5d2",
@@ -13,7 +13,8 @@
     "left-to-right intersection/union/subtraction",
     "parenthesized grouping",
     "trailing local refiner pipelines on segments and parenthesized groups",
-    "sort/reverse/limit/skip/shuffle array operations"
+    "sort/reverse/limit/skip/shuffle array operations",
+    "named regex atoms with trusted local lookup"
   ],
   "changes": [
     "Converted selected TypeScript parser methods into standalone JavaScript.",
@@ -25,9 +26,11 @@
     "R1 splits strict shared syntax and a generic local refiner pipeline into reviewed modules; whole AST validates before evaluation.",
     "Refiners accept strict arities/allowlisted fields and bounded integer arguments; unique/settings/custom stages remain pruned.",
     "R1 preserves tag-only catalog; sort metadata projection, typed comparison and shared-adapter result order are deferred to R2.",
-    "R2 adds copied allowlisted scalars, generic string/number type descriptors with stable natural comparison and missing-last ascending order, explicit evaluation randomness and resolve counts/flags. Bookmark field policy stays outside the derivative."
+    "R2 adds copied allowlisted scalars, generic string/number type descriptors with stable natural comparison and missing-last ascending order, explicit evaluation randomness and resolve counts/flags. Bookmark field policy stays outside the derivative.",
+    "Restored bounded /pattern/field atoms and a resolver callback. Waypoints owns validation, local saved patterns, scan limits, and field selection.",
+    "Added a Waypoints video-tag profile for ASCII slugs and case-insensitive tag operands. Macro and regex names retain their original grammar."
   ],
-  "derivativeSha256": "807dedf181fa2a0f79c980920ba6381ffcfe899b48d52afc01d6c1de917ff36a",
+  "derivativeSha256": "6f456cce663c2efbd6a85ac981d3c2d08c37536a6eba7803c60282f6a6e43eda",
   "additionalUpstream": [
     {
       "path": "src/refiners/RefinerPipeline.ts",
@@ -36,8 +39,8 @@
     }
   ],
   "derivativeFiles": {
-    "index.mjs": "807dedf181fa2a0f79c980920ba6381ffcfe899b48d52afc01d6c1de917ff36a",
-    "syntax.mjs": "9290f791965cf0fbf6402b9f4bf346963b2bb7b040a92d965d53f4ed961a10ea",
+    "index.mjs": "6f456cce663c2efbd6a85ac981d3c2d08c37536a6eba7803c60282f6a6e43eda",
+    "syntax.mjs": "711587a65405b27f7a9905132a29685a15ff40a56488cc64c551754eb0b7b0ef",
     "refiners.mjs": "f4e25d858742cb464db4154e8b6b1f4e7fa5f53686a432abe871837274132cb7"
   }
 }

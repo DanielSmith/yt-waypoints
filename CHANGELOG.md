@@ -1,54 +1,105 @@
 # Changelog
 
-## 3.0.0-alpha.1 — Unreleased
+## 3.0.0 — 2026-12-07
 
-### Color themes
+### Everyday and Expanded modes
 
-- Import local Ghostty palettes, supported sRGB XML iTerm `.itermcolors` files,
-  and native Waypoints theme backups from Settings → Appearance. Preserve the
-  existing System, Light and Dark choices. No new permissions or online service.
-- Preview a terminal theme before saving. Adjust its name or Auto/Light/Dark
-  appearance, inspect color adjustments and source credits, then Save and use
-  or Cancel. Cancelling returns to the latest saved selection, including changes
-  from another open context; closing Settings also cancels the draft.
-- Store validated, complete color palettes locally, separately from bookmarks.
-  Derive missing shades, check contrast and keep chapter/personal marker colors
-  distinct. Preserve source palettes and converter revisions for saved themes;
-  converter updates do not silently recolor native backups.
-- Export one saved theme or back up the entire collection directly to JSON files,
-  independently of clipboard access or the bookmark/transcript file-save offer.
-  Restore resolved colors and provenance without needing the original terminal
-  file. Collection restore preserves the current selection; conflicting records
-  require an explicit replace or keep-both choice.
-- Remove a selected custom theme or return to System without deleting other
-  saved palettes. Keep duplicate names distinct and preserve unrelated themes
-  and bookmark data during imports and concurrent settings changes.
-- On Firefox, open file selection in a persistent local theme tab so a native
-  chooser cannot destroy the importing toolbar popup. Explain this Firefox
-  limitation and how saved themes are shared with the popup. Accept theme-file
-  drops anywhere in that tab, and provide Close tab / Done (close tab) actions
-  that retain saved themes and cancel unsaved previews. Chromium keeps its
-  existing picker flow.
+- Keep one extension with **Everyday** (default) and **Expanded** tool modes in
+  **Settings → Appearance → Tools shown**, or toggle with **Shift+E** outside
+  text fields. Both modes share the same local library, backup/transfer formats,
+  and typed Alap query support. Expanded reveals inline Video info, search field
+  filters, and the full-page Search and Themes tools.
 
-### Playback
+### Workspace (Search, Themes, and Backup)
+
+- Add a packaged **Workspace** options tab (`workspace.html`) with **Search**,
+  **Themes**, and **Backup** sections, opened from Settings and reused across
+  clicks and browser windows while preserving unsaved drafts.
+- **Search tab:** Manage bookmark tags, create and edit saved searches (Alap
+  macros and named regular expressions), preview matching bookmarks, and pull
+  opt-in creator keywords (**Get YouTube tags**) from a matching open watch tab.
+- **Themes tab:** Move custom theme management out of the popup into the
+  persistent workspace for both Chrome and Firefox. Import Ghostty palettes,
+  supported sRGB XML iTerm `.itermcolors` files, dropped or pasted images and
+  screenshots, and native Waypoints theme backups.
+- Edit palettes live with lightness spread, saturation, swatch selection, and a
+  color wheel against a real read-only popup preview, with contrast checks and
+  distinct chapter/personal marker colors. Support **Edit selected theme**,
+  **Save copy and use**, single-theme export, full-collection backup/restore
+  with conflict handling, removal, and System reset.
+- **Backup tab:** Access via **Settings → Backup & files → Import or export
+  backup** to drag-and-drop or browse `.json` backup files (up to 10 MB), paste
+  backup JSON, **Download JSON file**, or **Copy JSON**, with explicit conflict
+  resolution (**Keep saved**, **Replace**, **Rename**, **Cancel**) for saved
+  searches.
+
+### Tags, Video info, and saved descriptions
+
+- Hover or focus a bookmark row to reveal delete; in Expanded mode, click the
+  circled **i** or press `i` to expand inline **Video info** beneath the row.
+- Add or paste tags separated by spaces or commas with immediate autosave and
+  one-click removal. Tags accept up to 64 ASCII letters, digits, or underscores
+  with case-insensitive matching that preserves the first spelling.
+- Capture video descriptions in the background from matching open YouTube tabs
+  (preferring the full player response with expanded DOM fallback), repair empty
+  entries on revisit, and fetch missing descriptions on demand with **Get info**
+  when a video is not open.
+- Automatically import description hashtags as tags on first processing, and
+  provide **Add hashtags from description** to restore removed hashtags.
+
+### Alap search, refiners, and search fields
+
+- Vendor a pruned, offline, protocol-free Alap query core (`src/vendor/alap-tags-core/`)
+  with provenance checks and build-time boundary guards.
+- Support tag queries (`.tag`, `+`, `|`, `-`, grouping), nested local macros
+  (`@name`, up to 10-definition depth with cycle and size guards), and bounded
+  local refiners (`sort`, `reverse`, `limit`, `skip`, `shuffle`) whose result
+  order stays stable across background updates until **Refresh**.
+- Support named regular expressions (`/name/` and field suffixes `l`, `t`, `u`,
+  `k`, `d`, `n`, `a`) with bounded pattern complexity, 100 matches per pattern,
+  and a shared 20 ms scan budget.
+- Add opt-in plain-text **Search fields** (Tags, Descriptions, Annotations) in
+  the Expanded popup, **Settings → Bookmarks & search → Also search in**, and
+  the Search workspace, persisted locally across sessions.
+- Give exact saved macro names precedence over standalone `@handle` queries;
+  wrap a query in quotes (such as `"@Business"`) to force literal text search.
+
+### IndexedDB storage and JSON transfer v3 / v4
+
+- Move primary bookmark storage to IndexedDB (`waypoints-bookmarks`, schema v2
+  with `records`, `library`, and `descriptions` stores) managed by a background
+  service worker (Chrome) / event page (Firefox) that serializes writes and
+  validates watch-tab identity and bookmark lifetimes.
+- Migrate and verify legacy journal bookmarks before retiring old keys,
+  reconcile delayed journal writes, reinject autosave into open YouTube tabs
+  after extension updates, and scrub old payloads on permanent deletion or trash
+  expiry. Macros, preferences, and themes remain in browser-local extension
+  storage with no new browser permissions.
+- Extend JSON transfer with **version 3** (`tags`, `macroLibrary`) and **version
+  4** (per-video saved `description` text), while keeping v1/v2, raw maps, and
+  arrays readable. Omitted optional fields preserve local data; single-bookmark
+  copies include that video's tags and saved description when present.
+
+### Playback and UI polish
 
 - Move to the beginning/end of a video with `[` / `]` when no further marker
   exists, with status text confirming the move. No extra marker indicators.
+- Add a subtle 1-second popup entrance animation that respects
+  `prefers-reduced-motion`.
 
-### Development and verification
+### Packaging, documentation, and verification
 
-- Add a private local converter and comparison page with multi-file sessions,
-  a horizontal theme switcher, 20 extension-state previews, held hover/focus
-  states, and all 25 color roles. This development page is not shipped as an
-  extension feature.
-- Add bounded theme-library, conversion, preview, restore/conflict, concurrency,
-  direct-download and failure/recovery coverage. Both adapters pass 62 DOM
-  cases in headless Chrome; an isolated native Firefox probe covers the theme
-  tab's file input, preview/save, focus changes, page-wide drops and exit target.
-  Native OS chooser behavior is user-confirmed, not automated by those probes.
-- Keep the complete alpha version in About and artifact filenames while using
-  WXT's browser-compatible numeric manifest version. Expand packaging checks
-  for the persistent theme page and refresh the source guide and privacy docs.
+- Bump release version to `3.0.0` (numeric manifest version, no prerelease
+  suffix), add copyright/SPDX headers across authored sources, and emit a
+  retained legal banner in generated bundles.
+- Update `README.md`, `docs/behavior-reference.md`, `BUILDING.md`, and
+  `THEMES.md` for 3.0 features, shortcuts, and Workspace flows.
+- Expand automated coverage for IndexedDB migration/concurrency, Alap queries,
+  refiners, named regex, JSON v3/v4 transfer, description/hashtag capture, and
+  Workspace flows. Full `npm test` (including Alap boundary checks and offline
+  reviewer-source ZIP byte-for-byte reproducibility), `keyboard-browser` (60
+  real-DOM cases per adapter), and `workspace-browser` (15 scenario groups per
+  adapter) pass.
 
 ## Unreleased — 2026-11-14
 

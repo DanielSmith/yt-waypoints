@@ -64,6 +64,7 @@ for browser in ('firefox', 'chrome'):
     assert (package / 'LICENSE').read_bytes() == (ROOT / 'LICENSE').read_bytes()
     assert (package / 'THIRD-PARTY-NOTICES.md').read_bytes() == (ROOT / 'THIRD-PARTY-NOTICES.md').read_bytes()
     assert manifest['permissions'] == ['storage', 'activeTab', 'scripting']
+    assert manifest['options_ui'] == {'page': 'workspace.html', 'open_in_tab': True}
     assert manifest['host_permissions'] == ['*://*.youtube.com/*']
     assert all(p.endswith('.png') for p in manifest['icons'].values())
     for size in (16,32,48,96,128):
@@ -74,22 +75,24 @@ for browser in ('firefox', 'chrome'):
     for item in shared.rglob('*'):
         if item.is_file() and item.name != ".DS_Store" and "__pycache__" not in item.parts and item.suffix not in ('.pyc', '.js', '.mjs'):
             assert item.read_bytes() == (package / item.relative_to(shared)).read_bytes(), item
-    assert 'background' not in manifest
+    assert manifest['background'] == (
+        {'service_worker': 'background.js'} if browser == 'chrome' else {'scripts': ['background.js']}
+    )
     assert 'web_accessible_resources' not in manifest
     assert manifest['content_scripts'][0]['js'] == ['content-scripts/content.js']
     popup = (package / 'popup.html').read_text()
     assert '<svg' not in popup.lower(), 'UI SVGs must remain external assets'
     assert (package / 'icons/settings.svg').read_bytes() == (shared / 'icons/settings.svg').read_bytes()
+    assert (package / 'icons/filters.svg').read_bytes() == (shared / 'icons/filters.svg').read_bytes()
     assert 'icons/settings.svg' in (package / 'popup.css').read_text()
+    assert 'icons/filters.svg' in (package / 'popup.css').read_text()
     scripts = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', popup)
     assert len(scripts) == 2 and scripts[0] == '/theme.js'
     assert 'type="module"' in popup
     popup_script = scripts[1].lstrip('/')
-    assert (package / 'themes.html').read_bytes() == (shared / 'themes.html').read_bytes()
-    manager_scripts = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', (package / 'themes.html').read_text())
-    assert manager_scripts == ['/theme.js', '/theme-manager.js']
+    assert not (package / 'themes.html').exists()
     assert (package / 'workspace.html').read_bytes() == (shared / 'workspace.html').read_bytes()
-    expected_scripts = ['theme.js', 'theme-manager.js', 'workspace.js', 'content-scripts/content.js', popup_script]
+    expected_scripts = ['background.js', 'theme.js', 'workspace.js', 'content-scripts/content.js', popup_script]
     assert sorted(str(p.relative_to(package)) for p in package.rglob('*.js')) == sorted(expected_scripts)
     for entry in expected_scripts:
         script = package / entry
@@ -127,8 +130,11 @@ for browser in ('firefox', 'chrome'):
             assert not (package / 'popup-refresh.mjs').exists()
             assert any(f'src/{browser}/platform.js' in name for name in mapping['sources'])
             assert not any(f'src/{"chrome" if browser == "firefox" else "firefox"}/' in name for name in mapping['sources'])
+        if entry == 'background.js':
+            for module in ('bookmark-owner.mjs', 'indexed-bookmarks.mjs', 'storage.js'):
+                assert any(name.endswith('/' + module) for name in mapping['sources']), module
     assert set(manifest['commands']) == {'_execute_action'}
-    for removed in ('overlay.js', 'background.js', 'bridge.js', 'worker.js'):
+    for removed in ('overlay.js', 'bridge.js', 'worker.js'):
         assert not (package / removed).exists(), removed
     if browser == 'chrome':
         assert 'browser_specific_settings' not in manifest
@@ -149,7 +155,7 @@ for browser in ('firefox', 'chrome'):
         assert not any('__pycache__' in p or '.DS_Store' in p for p in z.namelist())
         for name in z.namelist():
             assert z.read(name) == (package / name).read_bytes()
-print('PASS: static-file parity, bundled scripts/maps, popup-only manifests, identities, ZIP contents match loadable folders')
+print('PASS: static-file parity, bundled scripts/maps, bookmark background manifests, identities, ZIP contents match loadable folders')
 
 source_zip = ROOT / 'artifacts' / f'yt-waypoints-source-{version}.zip'
 with tempfile.TemporaryDirectory(prefix='waypoints-clean-build-') as td:

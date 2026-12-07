@@ -6,9 +6,10 @@ import "./alap-tags.js";
 import { inspectExpression as inspectSyntax } from "../vendor/alap-tags-core/syntax.mjs";
 import { ALAP_SORT_FIELDS } from "./alap-refiner-profile.mjs";
 import { createMacroExpander } from "./alap-macro-expansion.mjs";
+import { compileAlapRegex } from "./alap-regex.mjs";
 
-const { MAX_TAGS, MAX_NAME, normalizeVideoTags, validateAlapName } = globalThis.WAYPOINTS_ALAP_TAGS;
-export { normalizeVideoTags, validateAlapName };
+const { MAX_TAGS, MAX_NAME, normalizeVideoTags, validateAlapName, validateVideoTag } = globalThis.WAYPOINTS_ALAP_TAGS;
+export { normalizeVideoTags, validateAlapName, validateVideoTag };
 
 export const ALAP_MACROS_VERSION = 1;
 // Local registry key. This module validates data and does not access storage.
@@ -53,7 +54,7 @@ function fields(value, allowed, required = allowed) {
 }
 // Explicit suggestion/editor operation. Stored/imported names use validation,
 // never silent sanitization. Non-Latin letters require deliberate transliteration.
-export function suggestTagSlug(value) {
+export function suggestTagSlug(value, { preserveCase = false } = {}) {
   if (
     typeof value !== "string" ||
     value.length > ALAP_LIMITS.rawTagCharacters ||
@@ -62,12 +63,8 @@ export function suggestTagSlug(value) {
     fail("invalid source tag text");
   const folded = value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   if (/[^\x00-\x7f]/.test(folded)) fail("transliterate non-ASCII source text first");
-  return validateAlapName(
-    folded
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_|_$/g, ""),
-  );
+  const slug = folded.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  return preserveCase ? validateVideoTag(slug) : validateAlapName(slug.toLowerCase());
 }
 function tagField(record) {
   object(record);
@@ -91,6 +88,7 @@ function inspectExpression(value, characterLimit, modifier = false) {
   try {
     return inspectSyntax(value, {
       macros: true,
+      videoTags: true,
       modifier,
       fields: ALAP_SORT_FIELDS,
       characters: characterLimit,
@@ -111,6 +109,23 @@ export function inspectExpandedAlapExpression(value, { modifier = false } = {}) 
   if (!modifier && result.kind === "modifier") fail("Choose a tag or view before this modifier");
   return result;
 }
+export function requireRegexPatterns(names, macros) {
+  for (const name of names) {
+    if (!own(macros, name) || !own(macros[name], "pattern")) fail(`unknown regex pattern /${name}/`);
+  }
+}
+export function macroDependencies(entry) {
+  if (own(entry, "pattern")) return [];
+  const { references, patterns } = inspectMacroExpression(entry.linkItems);
+  return [...new Set([...references, ...patterns])];
+}
+export function rewriteMacroReferences(entry, names) {
+  if (own(entry, "pattern")) return entry;
+  return { linkItems: entry.linkItems.replace(/@([a-z0-9_]+)|\/([a-z0-9_]+)\//g, (token, macro, pattern) => {
+    const renamed = names.get(macro ?? pattern);
+    return renamed ? (macro ? `@${renamed}` : `/${renamed}/`) : token;
+  }) };
+}
 export function normalizeMacros(value) {
   object(value);
   const keys = Reflect.ownKeys(value);
@@ -120,13 +135,21 @@ export function normalizeMacros(value) {
     validateAlapName(name);
     const descriptor = Object.getOwnPropertyDescriptor(value, name);
     if (!descriptor.enumerable || !own(descriptor, "value")) fail("expected macro data fields");
-    const item = fields(descriptor.value, ["linkItems"]);
+    const item = fields(descriptor.value, ["linkItems", "pattern"], []);
+    if (Object.keys(item).length !== 1) fail("expected one macro expression or regex pattern");
+    if (own(item, "pattern")) {
+      compileAlapRegex(item.pattern);
+      macros[name] = { pattern: item.pattern };
+      continue;
+    }
     const inspection = inspectMacroExpression(item.linkItems);
     macros[name] = { linkItems: inspection.expression };
   }
   const expander = createMacroExpander(macros, ALAP_LIMITS);
-  for (const name of keys)
-    inspectExpandedAlapExpression(expander.expandMacro(name), { modifier: true });
+  for (const name of keys) {
+    const { patterns } = inspectExpandedAlapExpression(expander.expandMacro(name), { modifier: true });
+    requireRegexPatterns(patterns, macros);
+  }
   const sorted = Object.fromEntries(
     Object.keys(macros)
       .sort()
@@ -151,12 +174,9 @@ export function renameMacro(value, oldName, newName) {
   if (!own(library.macros, oldName)) fail(`unknown macro @${oldName}`);
   if (oldName !== newName && own(library.macros, newName)) fail(`macro @${newName} already exists`);
   const next = Object.create(null);
+  const names = new Map([[oldName, newName]]);
   for (const [name, item] of Object.entries(library.macros)) {
-    next[name === oldName ? newName : name] = {
-      linkItems: item.linkItems.replace(/@([a-z0-9_]+)/g, (token, ref) =>
-        ref === oldName ? `@${newName}` : token,
-      ),
-    };
+    next[name === oldName ? newName : name] = rewriteMacroReferences(item, names);
   }
   return normalizeMacroLibrary({ version: ALAP_MACROS_VERSION, macros: next });
 }
@@ -165,7 +185,7 @@ export function removeMacro(value, name) {
   validateAlapName(name);
   if (!own(library.macros, name)) fail(`unknown macro @${name}`);
   for (const [other, item] of Object.entries(library.macros)) {
-    if (other !== name && inspectMacroExpression(item.linkItems).references.includes(name))
+    if (other !== name && macroDependencies(item).includes(name))
       fail(`@${other} depends on @${name}`);
   }
   delete library.macros[name];

@@ -267,29 +267,12 @@ async function main() {
   await $("theme-reset").click();
   assert.equal(state.themes.length, savedCount, "System reset retains saved palettes");
   assert.deepEqual(data.videos, originalVideos);
-  let opened = 0,
-    localPickerClicks = 0;
+  let localPickerClicks = 0;
   $("theme-file").click = () => {
     localPickerClicks++;
   };
-  const routed = createThemeImportController({
-    document: doc,
-    service,
-    getSelection: () => state.selected,
-    setStatus() {},
-    openPicker: async () => {
-      opened++;
-    },
-  });
-  routed.init();
   await $("theme-import").click();
-  assert.equal(opened, 1);
-  assert.equal(
-    localPickerClicks,
-    0,
-    "A routed picker never opens a native dialog in the transient popup",
-  );
-  assert.ok($("theme-import").textContent.includes("tab"));
+  assert.equal(localPickerClicks, 1, "The Themes tab opens its file input directly");
   console.log(
     "PASS: theme import UI preview/cancel, appearance override, save retry, native collection/conflicts, bounded/stale reads, independent downloads, remove/reset and bookmark preservation",
   );

@@ -52,7 +52,26 @@ module.exports = async ({ createPopupFixture }) => {
     deletionMode: "timed",
     trashDays: 7,
     showTrash: false,
+    toolsMode: "everyday",
+    searchFields: {
+      tags: false,
+      descriptions: false,
+      annotations: false,
+    },
   });
+  assert.deepEqual(
+    JSON.parse(
+      JSON.stringify(
+        vm.runInContext(
+          'normalizeSettings({searchFields:{tags:true,descriptions:"yes",annotations:true}}).searchFields',
+          policyFixture.context,
+        ),
+      ),
+    ),
+    { tags: true, descriptions: false, annotations: true },
+  );
+  assert.equal(vm.runInContext('normalizeSettings({toolsMode:"expanded"}).toolsMode', policyFixture.context), "expanded");
+  assert.equal(vm.runInContext('normalizeSettings({toolsMode:"obsolete"}).toolsMode', policyFixture.context), "everyday");
   for (const [name, fallback] of Object.entries({
     autoBookmark: true,
     includeChannelNames: true,

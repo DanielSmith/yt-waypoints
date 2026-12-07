@@ -10,7 +10,7 @@ module.exports = async function helpCases({ cases, check, press, flush, original
     ...document.getElementById("help-dialog").querySelectorAll("[data-shortcut-label]"),
   ];
   check(
-    shortcutLabels.length === 22 &&
+    shortcutLabels.length === 24 &&
       shortcutLabels.every(
         (label) => label.textContent === WAYPOINTS_SHORTCUTS.label(label.dataset.shortcutLabel),
       ),
@@ -23,8 +23,8 @@ module.exports = async function helpCases({ cases, check, press, flush, original
     "Toolbar shortcut hints or accessible keys changed",
   );
   check(
-    helpRows.length === 22 && helpRows.every((row) => !row.open),
-    "Help must start with 22 collapsed rows",
+    helpRows.length === 24 && helpRows.every((row) => !row.open),
+    "Help must start with 24 collapsed rows",
   );
   for (const row of helpRows) {
     const summary = row.querySelector("summary");

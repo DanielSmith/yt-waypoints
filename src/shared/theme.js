@@ -25,21 +25,22 @@ export function initializeTheme() {
     revision = 0,
     previewRevision = 0;
   const normalize = (id) => normalizeThemeSelection(id, themes);
-  function clearColors() {
-    for (const role of THEME_COLOR_ROLES) root.style.removeProperty(`--color-${role}`);
-    root.style.removeProperty("color-scheme");
+  function renderPalette(target, custom) {
+    target.dataset.theme = custom.appearance;
+    for (const role of THEME_COLOR_ROLES)
+      target.style.setProperty(`--color-${role}`, custom.colors[role]);
+    target.style.setProperty("color-scheme", custom.appearance);
   }
+  function clearColors(target = root) {
+    for (const role of THEME_COLOR_ROLES) target.style.removeProperty(`--color-${role}`);
+    target.style.removeProperty("color-scheme");
+  }
+  const builtinAppearance = (id) => id === "system" ? (media?.matches ? "dark" : "light") : id;
   function render() {
     const custom = preview || themes.find((theme) => theme.id === preference);
     clearColors();
-    root.dataset.theme =
-      custom?.appearance ||
-      (preference === "system" ? (media?.matches ? "dark" : "light") : preference);
-    if (custom) {
-      for (const role of THEME_COLOR_ROLES)
-        root.style.setProperty(`--color-${role}`, custom.colors[role]);
-      root.style.setProperty("color-scheme", custom.appearance);
-    }
+    if (custom) return renderPalette(root, custom);
+    root.dataset.theme = builtinAppearance(preference);
   }
   function apply(id) {
     revision++;
@@ -96,6 +97,14 @@ export function initializeTheme() {
       ];
     },
     normalize,
+    selectedTheme(id = preference) {
+      return themes.find((theme) => theme.id === id) ?? { appearance: builtinAppearance(normalize(id)) };
+    },
+    paintPreview(target, theme) {
+      clearColors(target);
+      if (theme.colors) renderPalette(target, normalizeTheme(theme));
+      else target.dataset.theme = theme.appearance === "dark" ? "dark" : "light";
+    },
     apply,
     ready,
     sync(id) {

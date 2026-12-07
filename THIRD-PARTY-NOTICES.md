@@ -29,7 +29,7 @@ SOFTWARE.
 ## Pruned Alap tag core
 
 Source includes a modified, dependency-free Alap derivative, revision
-`waypoints-refiners-r2`, Copyright 2026 Daniel Smith, licensed under Apache-2.0.
+`waypoints-named-regex`, Copyright 2026 Daniel Smith, licensed under Apache-2.0.
 Its source, provenance and full license are in `src/vendor/alap-tags-core/`.
 This derivative retains tag matching, ordered set operators, grouping and five
 reviewed local refiner operations derived from Alap RefinerPipeline.ts;

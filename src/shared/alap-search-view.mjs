@@ -3,6 +3,7 @@
 import { classifySearchInput } from "./alap-search-input.mjs";
 import { createVideoSearchSnapshot } from "./alap-query.mjs";
 import { prepareAlapQuery } from "./alap-query-expression.mjs";
+import { expressionUsesDescriptionRegex } from "./alap-regex.mjs";
 
 const fingerprint = (videos) =>
   JSON.stringify(
@@ -20,7 +21,7 @@ const fingerprint = (videos) =>
 
 // Standalone handle matching preserves the pre-Alap search path. Grouping a
 // macro name forces Alap, while quoting a whole query forces ordinary text.
-export function classifyPopupSearch(value, macros) {
+export function classifyPopupSearch(value, macros, videos = []) {
   const input = classifySearchInput(value);
   const { text } = input;
   // A bare sigil is normal while typing. Keep the list visible until a name
@@ -34,13 +35,18 @@ export function classifyPopupSearch(value, macros) {
     !Object.hasOwn(macros, text.slice(1))
   )
     return { kind: "text", text };
-  if (/^\.(?:\.+|[A-Z][\p{L}\p{N}_.-]*)$/u.test(text)) return { kind: "text", text };
+  if (/^\.(?:\.+|[A-Z][\p{L}\p{N}_.-]*)$/u.test(text)) {
+    const key = text.slice(1).toLowerCase();
+    if (!videos.some((video) => video.tags?.some((tag) => tag.toLowerCase() === key)))
+      return { kind: "text", text };
+  }
   return input;
 }
 
 export function createAlapSearchView({
   classify = classifySearchInput,
   random = () => Math.random(),
+  descriptionSearch,
 } = {}) {
   let state;
   const invalid = (error, invalidated = false) => ({
@@ -53,7 +59,7 @@ export function createAlapSearchView({
   });
 
   function read(
-    { videos, macros = {}, scope, includeChannelNames = true, retired = {}, macroError },
+    { videos, macros = {}, scope, includeChannelNames = true, retired = {}, macroError, fields = {} },
     value,
     { refresh = false } = {},
   ) {
@@ -64,11 +70,23 @@ export function createAlapSearchView({
       // A saved view must not silently become a literal handle search after
       // its definition disappears, or adopt a changed definition on repaint.
       const input =
-        sameQuery && state.expanded !== null ? { kind: "alap", text } : classify(text, macros);
+        sameQuery && state.expanded !== null ? { kind: "alap", text } : classify(text, macros, videos);
       if (macroError && input.kind === "alap" && input.text.includes("@"))
         throw new Error(macroError);
-      const expanded =
-        input.kind === "alap" ? prepareAlapQuery(input.text, macros).expandedExpression : null;
+      const prepared = input.kind === "alap" ? prepareAlapQuery(input.text, macros) : null;
+      const needsRegexDescriptions = Boolean(
+        prepared?.patterns.length && expressionUsesDescriptionRegex(prepared.expandedExpression),
+      );
+      const descriptions =
+        input.kind === "text" && fields.descriptions
+          ? descriptionSearch?.read(input.text)
+          : needsRegexDescriptions
+            ? descriptionSearch?.readAll?.(videos.map((video) => video.id))
+            : undefined;
+      const expanded = prepared ? JSON.stringify([
+        prepared.expandedExpression,
+        prepared.patterns.map((name) => prepared.macros[name].pattern),
+      ]) : null;
       if (
         continuing &&
         (state.invalidated || (state.expanded !== null && expanded !== state.expanded))
@@ -76,10 +94,16 @@ export function createAlapSearchView({
         state.invalidated = true;
         return invalid("Saved search changed. Refresh to apply its current definition.", true);
       }
-      if (!continuing || !state.result.hasRefiners) {
-        const result = createVideoSearchSnapshot(videos).search(input.text, {
+      const descriptionPending = Boolean(descriptions?.status && !descriptions.error);
+      if (!continuing || !state.result.hasRefiners || state.descriptionPending) {
+        const result = createVideoSearchSnapshot(videos, {
+          includeAnnotations: input.kind === "text" && fields.annotations,
+        }).search(input.text, {
           macros,
           includeChannelNames,
+          includeTags: fields.tags,
+          descriptionIds: descriptions?.ids,
+          descriptions: descriptions?.map,
           evaluation: { random },
           literal: input.kind === "text",
         });
@@ -92,6 +116,7 @@ export function createAlapSearchView({
           invalidated: false,
           fingerprint: result.hasRefiners ? fingerprint(videos) : null,
           dirty: false,
+          descriptionPending,
         };
       } else {
         state.dirty ||= fingerprint(videos) !== state.fingerprint;
@@ -111,8 +136,12 @@ export function createAlapSearchView({
         stale: state.dirty,
         invalidated: false,
         error: null,
+        descriptionStatus: descriptions?.status,
+        descriptionPending: Boolean(descriptions?.status && !descriptions.error),
+        descriptionError: descriptions?.error,
       };
     } catch (error) {
+      descriptionSearch?.invalidate();
       if (sameQuery && state.expanded !== null) {
         state.invalidated = true;
         return invalid(`Saved search unavailable. ${error.message}`, true);

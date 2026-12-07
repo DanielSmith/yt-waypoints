@@ -5,6 +5,7 @@ export const TAG_PARSER_LIMITS = Object.freeze({
   tokens: 1024,
   groups: 32,
   refiners: 32,
+  regexQueries: 5,
   count: 1000000,
 });
 export const fail = (message) => {
@@ -33,7 +34,7 @@ export function parseRefinerStep(value, fields = ["label"]) {
 
 export function tokenize(
   expression,
-  { macros = false, fields = ["label"], characters = TAG_PARSER_LIMITS.characters } = {},
+  { macros = false, videoTags = false, fields = ["label"], characters = TAG_PARSER_LIMITS.characters } = {},
 ) {
   if (
     typeof expression !== "string" ||
@@ -44,7 +45,8 @@ export function tokenize(
     fail("empty, invalid or oversized expression");
   const tokens = [];
   let position = 0,
-    refiners = 0;
+    refiners = 0,
+    regexQueries = 0;
   while (position < expression.length) {
     const ch = expression[position];
     if (/[ \t\r\n]/.test(ch)) {
@@ -58,11 +60,21 @@ export function tokenize(
       continue;
     }
     if (ch === "." || (macros && ch === "@")) {
-      const match = /^[a-z0-9_]+/.exec(expression.slice(position + 1));
-      if (!match || match[0].length > 64 || !namePattern.test(match[0]))
+      const extended = videoTags && ch === ".";
+      const match = (extended ? /^[A-Za-z0-9_]+/ : /^[a-z0-9_]+/).exec(expression.slice(position + 1));
+      if (!match || match[0].length > 64 || (!extended && !namePattern.test(match[0])))
         fail("expected canonical tag or macro name");
-      tokens.push({ type: ch === "." ? "CLASS" : "MACRO", value: match[0] });
+      tokens.push({ type: ch === "." ? "CLASS" : "MACRO", value: match[0].toLowerCase() });
       position += match[0].length + 1;
+      continue;
+    }
+    if (ch === "/") {
+      const match = /^\/([a-z0-9_]+)\/([lutdnka]*)/.exec(expression.slice(position));
+      if (!match || match[1].length > 64 || !namePattern.test(match[1]))
+        fail("expected a named regex such as /pattern/");
+      if (++regexQueries > TAG_PARSER_LIMITS.regexQueries) fail("at most five regex searches are allowed");
+      tokens.push({ type: "REGEX", value: match[1], fields: match[2] });
+      position += match[0].length;
       continue;
     }
     if (ch === "*") {
@@ -92,13 +104,14 @@ export function parseTokens(tokens, { modifier = false } = {}) {
   function term(depth) {
     const token = tokens[pos++];
     if (token?.type === "CLASS") return { type: "tag", value: token.value };
+    if (token?.type === "REGEX") return { type: "regex", value: token.value, fields: token.fields };
     if (token?.type === "(") {
       if (depth >= TAG_PARSER_LIMITS.groups) fail("invalid or excessive grouping");
       const node = segment(depth + 1);
       if (tokens[pos++]?.type !== ")") fail("unclosed group");
       return node;
     }
-    fail("expected a tag or group");
+    fail("expected a tag, named regex, or group");
   }
   function segment(depth) {
     const first = term(depth),
@@ -128,6 +141,7 @@ export function inspectExpression(expression, options = {}) {
   return {
     expression: expression.trim(),
     references,
+    patterns: [...new Set(tokens.filter((token) => token.type === "REGEX").map((token) => token.value))].sort(),
     kind: tree?.type === "modifier" ? "modifier" : tree ? "view" : "unresolved",
   };
 }

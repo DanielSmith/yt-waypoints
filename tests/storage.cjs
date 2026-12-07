@@ -191,6 +191,32 @@ async function checkAlapPersistence() {
   assert.deepEqual([...(await open().readTagDraft(A)).tags], []);
   await assert.rejects(left.saveTagDraft(preImport, ["old_draft"]), /lifetime/);
 
+  const empty = await left.readTagDraft(A);
+  await Promise.all([
+    left.saveTagDraft(empty, ["First_Tag"]),
+    right.saveTagDraft(empty, ["first_tag", "Second"]),
+  ]);
+  const withCase = await open().readTagDraft(A);
+  assert.deepEqual([...withCase.tags], ["First_Tag", "Second"]);
+  await right.saveTagDraft(withCase, []);
+
+  const beforeHashtags = await left.readTagDraft(A);
+  await assert.rejects(
+    left.importDescriptionTags(A, beforeHashtags.lifetime, ["Claude", "invalid tag"]),
+    /tags require/,
+  );
+  assert.deepEqual([...(await right.readTagDraft(A)).tags], [], "invalid candidates leave the bookmark intact");
+  assert.deepEqual(
+    [...(await left.importDescriptionTags(A, beforeHashtags.lifetime, ["Claude", "claude", "CodeMode"]))],
+    ["Claude", "CodeMode"],
+  );
+  await right.saveTagDraft(await right.readTagDraft(A), []);
+  await left.trash(A);
+  await left.restore(A);
+  const restoredTags = await right.readTagDraft(A);
+  assert.deepEqual([...(await right.importDescriptionTags(A, restoredTags.lifetime, ["Claude"]))], []);
+  assert.equal(Object.hasOwn((await right.read(A)).videos[A], "$descriptionTagsImported"), false);
+
   const many = Array.from({ length: 99 }, (_, index) => "tag_" + index);
   await left.saveTagDraft(await left.readTagDraft(A), many);
   const capA = await left.readTagDraft(A),

@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-export function startAutosave(context) {
+export function startAutosave(context, storage = WAYPOINTS_STORAGE) {
   let active = true;
   context?.onInvalidated(() => {
     active = false;
@@ -9,9 +9,11 @@ export function startAutosave(context) {
   // Videos you haven't bookmarked are never recorded.
   const api = globalThis.browser ?? globalThis.chrome;
   const AUTOSAVE_INTERVAL_MS = 5000; // Also refreshes popup progress through storage.onChanged.
+  const TRASH_CHECK_INTERVAL_MS = 60000;
   const MIN_AUTOSAVE_POSITION_SECONDS = 5;
   const NAVIGATION_DURATION_TOLERANCE_SECONDS = 2;
   let lastSaved = { id: null, t: -1 };
+  let lastTrashCheck = 0;
 
   function currentVideoId() {
     if (location.pathname !== "/watch") return null;
@@ -59,21 +61,24 @@ export function startAutosave(context) {
   }
 
   async function followImport() {
+    const id = currentVideoId();
+    if (!id) return;
     const generation = importGeneration;
-    const { videos = {}, importedPositions } = await WAYPOINTS_STORAGE.read();
-    if (active && generation === importGeneration) adoptImportedPosition(importedPositions, videos);
+    const { videos = {}, importedPositions } = await storage.read(id);
+    if (active && currentVideoId() === id && generation === importGeneration)
+      adoptImportedPosition(importedPositions, videos);
   }
 
   const onStorageChanged = (changes, area) => {
     if (!active) return;
-    if (area !== "local" || !WAYPOINTS_STORAGE.imported(changes)) return;
+    if (area !== "local" || !storage.imported(changes)) return;
     importGeneration++;
     followImport().catch(() => {});
   };
   api.storage.onChanged.addListener(onStorageChanged);
   context?.onInvalidated(() => api.storage.onChanged.removeListener(onStorageChanged));
   followImport().catch(() => {});
-  WAYPOINTS_STORAGE.expire().catch(() => {});
+  checkTrash();
 
   async function autosave() {
     if (!active) return;
@@ -81,7 +86,7 @@ export function startAutosave(context) {
     const video = document.querySelector("video");
     if (!id || !video) return;
     const generation = importGeneration;
-    const snapshot = await WAYPOINTS_STORAGE.read();
+    const snapshot = await storage.read(id);
     const { videos, importedPositions } = snapshot;
     if (
       !active ||
@@ -134,13 +139,20 @@ export function startAutosave(context) {
       duration: duration || entry.duration,
       updated: Date.now(),
     };
-    await WAYPOINTS_STORAGE.save(snapshot);
-    if (generation === importGeneration)
+    const saved = await storage.save(snapshot);
+    if (saved !== false && generation === importGeneration)
       lastSaved = { id, t, lifetime, channelName: info.channelName, channelUrl: info.channelUrl };
   }
 
+  function checkTrash() {
+    const now = Date.now();
+    if (now - lastTrashCheck < TRASH_CHECK_INTERVAL_MS) return;
+    lastTrashCheck = now;
+    storage.expire().catch(() => {});
+  }
+
   function tick() {
-    WAYPOINTS_STORAGE.expire().catch(() => {});
+    checkTrash();
     const video = document.querySelector("video");
     if (video && !video.paused) autosave().catch(() => {});
   }

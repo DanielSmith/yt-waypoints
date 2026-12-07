@@ -74,8 +74,10 @@ module.exports = async function alapBackup({ cases, check, waitFor, settleAction
       },
     },
   });
-  const copy = document.getElementById("copy-videos");
-  copy.click();
+  document.getElementById("settings-toggle").focus();
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "C", shiftKey: true, bubbles: true, cancelable: true }),
+  );
   await waitFor(() => copied?.macroLibrary, "Full copy omitted the macro library");
   check(
     copied.version === 3 &&

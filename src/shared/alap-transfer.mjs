@@ -4,12 +4,16 @@ import {
   normalizeMacroLibrary,
   normalizeMacros,
   normalizeVideoTags,
+  macroDependencies,
+  rewriteMacroReferences,
   ALAP_MACROS_VERSION,
 } from "./alap-data.mjs";
+import { normalizeDescription } from "./video-description.mjs";
 
 const FORMAT = "yt-waypoints";
 const PRIVATE_FORMAT = "yt-waypoints-alap-editor";
 const VERSION = 3;
+const DESCRIPTION_VERSION = 4;
 const VIDEO_FIELDS = [
   "id",
   "title",
@@ -38,7 +42,8 @@ export function createAlapTransfer(legacy) {
   function parse(text) {
     const data = legacy.parseJSON(text);
     const privateFormat = data?.format === PRIVATE_FORMAT;
-    if (!privateFormat && !(data?.format === FORMAT && data.version === VERSION))
+    const withDescriptions = data?.format === FORMAT && data.version === DESCRIPTION_VERSION;
+    if (!privateFormat && !withDescriptions && !(data?.format === FORMAT && data.version === VERSION))
       return { videos: legacy.parseLegacy(data), macros: null, includeTags: false };
 
     let payload = data;
@@ -64,27 +69,33 @@ export function createAlapTransfer(legacy) {
       throw new Error("This export must contain a videos object.");
 
     const videos = Object.create(null);
+    const descriptions = Object.create(null);
     for (const [id, record] of Object.entries(payload.videos)) {
-      checkFields(record, VIDEO_FIELDS, "video");
+      checkFields(record, withDescriptions ? [...VIDEO_FIELDS, "description"] : VIDEO_FIELDS, "video");
       const video = legacy.normalize(record, id);
       if (Object.hasOwn(record, "tags")) video.tags = normalizeVideoTags(record.tags);
+      if (Object.hasOwn(record, "description")) descriptions[id] = normalizeDescription(record.description);
       videos[id] = video;
     }
-    return { videos, macros, includeTags: true };
+    return { videos, macros, includeTags: true, ...(withDescriptions ? { descriptions } : {}) };
   }
 
-  function stringify(videos, library) {
+  function stringify(videos, library, descriptions) {
     const legacyText = legacy.stringify(videos);
     const hasMacros = library && Object.keys(library.macros).length > 0;
-    if (!hasMacros && !Object.values(videos).some((video) => Object.hasOwn(video, "tags"))) {
+    const hasDescriptions = descriptions && Object.keys(videos).some((id) => Object.hasOwn(descriptions, id));
+    if (!hasDescriptions && !hasMacros && !Object.values(videos).some((video) => Object.hasOwn(video, "tags"))) {
       if (legacyText.length > legacy.MAX_IMPORT_CHARACTERS)
         throw new Error("Backup exceeds the import size limit.");
       return legacyText;
     }
     const payload = JSON.parse(legacyText);
-    payload.version = VERSION;
-    for (const [id, record] of Object.entries(payload.videos))
+    payload.version = hasDescriptions ? DESCRIPTION_VERSION : VERSION;
+    for (const [id, record] of Object.entries(payload.videos)) {
       record.tags = normalizeVideoTags(videos[id].tags ?? []);
+      if (hasDescriptions && Object.hasOwn(descriptions, id))
+        record.description = normalizeDescription(descriptions[id]);
+    }
     if (hasMacros) payload.macroLibrary = normalizeMacroLibrary(library);
     const text = JSON.stringify(payload, null, 2);
     if (text.length > legacy.MAX_IMPORT_CHARACTERS)
@@ -96,14 +107,11 @@ export function createAlapTransfer(legacy) {
 
 export function macroConflicts(local, incoming) {
   return Object.keys(incoming).filter(
-    (name) => Object.hasOwn(local, name) && local[name].linkItems !== incoming[name].linkItems,
+    (name) => Object.hasOwn(local, name) && !sameDefinition(local[name], incoming[name]),
   );
 }
 
-const rewriteReferences = (expression, names) =>
-  expression.replace(/@([a-z0-9_]+)/g, (reference, name) =>
-    names.has(name) ? "@" + names.get(name) : reference,
-  );
+const sameDefinition = (a, b) => a.linkItems === b.linkItems && a.pattern === b.pattern;
 
 function renamedMacros(local, incoming) {
   const names = new Map();
@@ -112,24 +120,23 @@ function renamedMacros(local, incoming) {
   // first so each candidate can be compared in its final, rewritten form.
   function resolve(name) {
     if (names.has(name)) return;
-    for (const [, dependency] of incoming[name].linkItems.matchAll(/@([a-z0-9_]+)/g))
-      resolve(dependency);
-    const linkItems = rewriteReferences(incoming[name].linkItems, names);
+    for (const dependency of macroDependencies(incoming[name])) resolve(dependency);
+    const definition = rewriteMacroReferences(incoming[name], names);
     let target = name;
-    if (Object.hasOwn(local, name) && local[name].linkItems !== linkItems) {
+    if (Object.hasOwn(local, name) && !sameDefinition(local[name], definition)) {
       for (let attempt = 1; ; attempt++) {
         const suffix = `_imported_${attempt}`;
         target = name.slice(0, 64 - suffix.length).replace(/_+$/, "") + suffix;
         if (
           !Object.hasOwn(incoming, target) &&
           !Object.hasOwn(additions, target) &&
-          (!Object.hasOwn(local, target) || local[target].linkItems === linkItems)
+          (!Object.hasOwn(local, target) || sameDefinition(local[target], definition))
         )
           break;
       }
     }
     names.set(name, target);
-    additions[target] = { linkItems };
+    additions[target] = definition;
   }
   for (const name of Object.keys(incoming).sort()) resolve(name);
   return additions;
@@ -165,6 +172,7 @@ export async function importAlapBackup(incoming, { storage, macroStore, chooseCo
   try {
     const result = await storage.importVideos(incoming.videos, {
       includeTags: incoming.includeTags,
+      ...(incoming.descriptions ? { descriptions: incoming.descriptions } : {}),
     });
     return { ...result, macroSaved };
   } catch (error) {

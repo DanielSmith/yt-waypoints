@@ -20,7 +20,10 @@ export class TagExpressionParser {
   #catalog = new Map();
   #fields;
   #fieldTypes;
-  constructor(allLinks, { fields = ["label"], fieldTypes = {} } = {}) {
+  #videoTags;
+  constructor(allLinks, { fields = ["label"], fieldTypes = {}, videoTags = false } = {}) {
+    this.#videoTags = videoTags;
+    const tagPattern = videoTags ? /^[a-z0-9_]+$/ : namePattern;
     this.#fieldTypes = copyFieldTypes(fields, fieldTypes);
     this.#fields = [...fields];
     if (!allLinks || typeof allLinks !== "object" || Array.isArray(allLinks))
@@ -44,7 +47,7 @@ export class TagExpressionParser {
       const copy = [];
       for (let index = 0; index < tags.length; index++) {
         const tag = dataField(tags, String(index));
-        if (typeof tag !== "string" || tag.length > 64 || !namePattern.test(tag))
+        if (typeof tag !== "string" || tag.length > 64 || !tagPattern.test(tag))
           fail("invalid catalog tag");
         copy.push(tag);
       }
@@ -66,11 +69,11 @@ export class TagExpressionParser {
   query(expression, evaluation = {}) {
     return this.resolve(expression, evaluation).ids;
   }
-  resolve(expression, { random = Math.random } = {}) {
-    const tokens = tokenize(expression, { fields: this.#fields });
+  resolve(expression, { random = Math.random, resolveRegex } = {}) {
+    const tokens = tokenize(expression, { fields: this.#fields, videoTags: this.#videoTags });
     const tree = parseTokens(tokens);
     if (typeof random !== "function") fail("invalid shuffle source");
-    const result = this.#evaluate(tree, random);
+    const result = this.#evaluate(tree, { random, resolveRegex });
     const steps = tokens.filter((token) => token.type === "REFINER");
     return {
       ids: result.ids,
@@ -81,15 +84,20 @@ export class TagExpressionParser {
       resultCount: result.ids.length,
     };
   }
-  #evaluate(node, random) {
+  #evaluate(node, options) {
     if (node.type === "tag") {
       const ids = [];
       for (const [id, record] of this.#catalog) if (record.tags.includes(node.value)) ids.push(id);
       return { ids, inputCount: null };
     }
-    let result = this.#evaluate(node.first, random).ids;
+    if (node.type === "regex") {
+      if (!options.resolveRegex) fail("named regex requires a local pattern registry");
+      const ids = options.resolveRegex(node.value, node.fields);
+      return { ids, inputCount: null };
+    }
+    let result = this.#evaluate(node.first, options).ids;
     for (const { operator, right } of node.operations) {
-      const rightIds = this.#evaluate(right, random).ids,
+      const rightIds = this.#evaluate(right, options).ids,
         rightSet = new Set(rightIds);
       if (operator === "+") result = result.filter((id) => rightSet.has(id));
       else if (operator === "|") result = [...new Set([...result, ...rightIds])];
@@ -99,7 +107,7 @@ export class TagExpressionParser {
     const ids = applyRefiners(
       result.map((id) => this.#catalog.get(id)),
       node.refiners,
-      { fields: this.#fields, fieldTypes: this.#fieldTypes, random },
+      { fields: this.#fields, fieldTypes: this.#fieldTypes, random: options.random },
     ).map((record) => record.id);
     return { ids, inputCount };
   }

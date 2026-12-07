@@ -114,7 +114,7 @@ globalThis.WAYPOINTS_CREATE_PLAYER_CLIENT = ({
     try {
       const request = { target: { tabId, frameIds: [0] }, func: actions[operation], args };
       let results;
-      if (["playback", "transcript", "chapters"].includes(operation)) {
+      if (["playback", "transcript", "chapters", "description"].includes(operation)) {
         try {
           results = await api.scripting.executeScript({ ...request, world: "MAIN" });
         } catch (error) {

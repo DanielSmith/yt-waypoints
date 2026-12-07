@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Copyright 2026 Daniel Smith
      SPDX-License-Identifier: Apache-2.0 -->
-<html data-theme="light">
+<html class="waypoints-popup" data-theme="light">
 <head>
   <meta charset="utf-8">
   <script src="/theme.js"></script>
@@ -15,7 +15,21 @@
     <div class="actions">
       <div id="search-control" class="search">
         <input id="search" type="text" placeholder="Search or paste…" aria-label="Search saved videos" aria-controls="list" aria-describedby="search-feedback" autocomplete="off" spellcheck="false" disabled>
-        <button id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+        <div class="search-actions">
+          <details id="search-fields" class="search-fields" hidden>
+            <summary title="Search fields" aria-label="Search fields">
+              <span class="search-fields-icon" aria-hidden="true"></span>
+              <span class="sr-only">Search fields</span>
+            </summary>
+            <div class="search-field-options" role="group" aria-label="Also search">
+              <span class="search-field-heading" aria-hidden="true">Also search</span>
+              <label><input type="checkbox" value="tags"> Tags</label>
+              <label><input type="checkbox" value="descriptions"> Descriptions</label>
+              <label><input type="checkbox" value="annotations"> Annotations</label>
+            </div>
+          </details>
+          <button id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+        </div>
       </div>
       <button id="restore-bookmark" type="button" hidden>Add bookmark</button>
       <button id="settings-toggle" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings-panel" disabled>
@@ -54,32 +68,16 @@
     <details class="settings-group" id="settings-appearance">
       <summary><span class="settings-group-title">Appearance</span><span class="settings-group-state" id="appearance-summary"></span></summary>
       <div class="settings-group-content">
+        <label class="setting" for="tools-mode">
+          <span class="setting-title">Tools shown</span>
+          <select id="tools-mode" aria-describedby="tools-mode-help"><option value="everyday">Everyday</option><option value="expanded">Expanded</option></select>
+          <p id="tools-mode-help">Expanded shows tools to manage tags, saved searches, and custom themes. All tools are free.</p>
+        </label>
         <label class="setting" for="theme-select">
           <span class="setting-title">Theme</span>
-          <select id="theme-select" aria-describedby="theme-help"></select>
-          <p id="theme-help">System follows your device’s light or dark appearance.</p>
+          <select id="theme-select"></select>
         </label>
-        <a href="/workspace.html#themes" target="_blank" rel="noopener" class="secondary-button workspace-link">Manage themes</a>
-        <div class="theme-tools">
-          <button id="theme-import" class="secondary-button theme-drop" type="button" aria-describedby="theme-import-help">Import theme file or drop it here</button>
-          <input id="theme-file" type="file" hidden>
-          <p id="theme-import-help">Ghostty, iTerm .itermcolors, or Waypoints theme JSON. Files stay local.</p>
-          <section id="theme-import-preview" aria-labelledby="theme-import-heading" hidden>
-            <strong id="theme-import-heading">Preview theme</strong>
-            <p id="theme-import-format"></p>
-            <label id="theme-import-choice-label" for="theme-import-choice" hidden>Theme to preview<select id="theme-import-choice"></select></label>
-            <label for="theme-import-name">Name<input id="theme-import-name" type="text" maxlength="80" autocomplete="off"></label>
-            <label id="theme-import-appearance-label" for="theme-import-appearance">Appearance<select id="theme-import-appearance"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-            <label id="theme-import-conflict-label" for="theme-import-conflict" hidden>Existing theme IDs<select id="theme-import-conflict"><option value="error">Stop if content differs</option><option value="keep-both">Keep both copies</option><option value="replace">Replace matching IDs</option></select></label>
-            <p id="theme-import-description"></p>
-            <details class="theme-import-details"><summary>Color adjustments and source credits</summary><p id="theme-import-notes"></p><p id="theme-import-credits"></p></details>
-            <div class="theme-actions"><button id="theme-import-save" class="secondary-button" type="button">Save and use</button><button id="theme-import-cancel" class="secondary-button" type="button">Cancel</button></div>
-          </section>
-          <p id="theme-message" role="status" aria-live="polite"></p>
-          <div class="theme-actions"><button id="theme-export" class="secondary-button" type="button" disabled>Export theme</button><button id="theme-backup" class="secondary-button" type="button" disabled>Back up themes</button></div>
-          <div class="theme-actions"><button id="theme-remove" class="secondary-button" type="button" disabled>Remove selected theme</button><button id="theme-reset" class="secondary-button" type="button">Use System</button></div>
-          <p>Export your themes to keep them after uninstall. Theme backups are separate from saved videos.</p>
-        </div>
+        <button id="manage-themes" type="button" class="secondary-button workspace-link" data-expanded-tool hidden>Manage themes</button>
         <label class="setting">
           <span class="setting-title"><span>Show thumbnails (t)</span><input id="show-thumbnails" type="checkbox" aria-describedby="thumbnail-help"></span>
           <p id="thumbnail-help">Loads images from YouTube’s image server, sharing the requested video IDs with Google. Bookmarks stay local. Press t outside search to toggle.</p>
@@ -100,8 +98,17 @@
         <label class="setting">
           <span class="setting-title"><span>Include channel names in search</span><input id="include-channel-names" type="checkbox" aria-describedby="channel-search-help"></span>
           <p id="channel-search-help">Also match channel names and the last part of channel URLs, such as @Business. Channel information is saved when you bookmark or revisit a video.</p>
-          <a href="/workspace.html#search" target="_blank" rel="noopener" class="secondary-button workspace-link">Manage tags and saved searches</a>
         </label>
+        <div class="setting settings-search-fields" data-expanded-tool hidden>
+          <span class="setting-title">Also search in</span>
+          <p id="search-fields-help">Include tags, locally saved descriptions, or marker and title annotations in plain-text search. Also adjustable from the search bar filter icon.</p>
+          <div class="settings-search-field-list" role="group" aria-label="Also search in" aria-describedby="search-fields-help">
+            <label class="setting-subcheck"><span>Tags</span><input id="search-field-tags" type="checkbox"></label>
+            <label class="setting-subcheck"><span>Descriptions</span><input id="search-field-descriptions" type="checkbox"></label>
+            <label class="setting-subcheck"><span>Annotations</span><input id="search-field-annotations" type="checkbox"></label>
+          </div>
+        </div>
+        <button id="manage-search" type="button" class="secondary-button workspace-link" data-expanded-tool hidden>Manage tags and saved searches</button>
       </div>
     </details>
     <details class="settings-group" id="settings-playback">
@@ -167,16 +174,34 @@
     <details class="settings-group" id="settings-backup">
       <summary><span class="settings-group-title">Backup &amp; files</span><span class="settings-group-state" id="backup-summary"></span></summary>
       <div class="settings-group-content">
-        <div class="setting export-videos">
-          <div class="export-heading"><strong>Export saved videos</strong><button id="copy-videos" type="button" aria-describedby="export-help">Copy JSON</button></div>
-          <p id="export-help">Copy all current bookmarks, including markers and annotations even when hidden. Trash and preferences are excluded. Paste JSON into a Waypoints popup to import or merge; unrelated bookmarks are kept.</p>
-        </div>
         <label class="setting">
           <span class="setting-title"><span>Offer to save to file</span><input id="offer-save-file" type="checkbox" aria-describedby="offer-save-help"></span>
           <p id="offer-save-help">After copying a transcript or all bookmarks as JSON, offer to save a file too. Choose a filename or decline the offer. Copying always happens first; declining keeps the clipboard copy.</p>
         </label>
+        <button id="manage-backup" type="button" class="secondary-button workspace-link">Import or export backup</button>
       </div>
     </details>
+  </section>
+  <section id="video-details-panel" aria-label="Video info" hidden>
+    <div class="video-details-content">
+      <form id="video-details-tags">
+        <fieldset id="video-details-tag-fields">
+          <legend>Tags</legend>
+          <ul id="video-details-tag-list" aria-label="Saved tags"></ul>
+          <div id="video-details-tag-entry" class="video-details-actions">
+            <input id="video-details-tag-input" list="video-details-suggestions" aria-label="Add tags" aria-describedby="video-details-tag-status" placeholder="Separate tags with spaces or commas" autocomplete="off" spellcheck="false">
+            <datalist id="video-details-suggestions"></datalist>
+          </div>
+        </fieldset>
+        <p id="video-details-tag-status" role="status"></p>
+      </form>
+      <details id="video-details-description">
+        <summary>Description</summary>
+        <button id="video-details-fetch" class="secondary-button" type="button" hidden>Get info</button>
+        <button id="video-details-import-tags" class="secondary-button" type="button" hidden>Add hashtags from description</button>
+        <p id="video-details-description-text" aria-live="polite"></p>
+      </details>
+    </div>
   </section>
   <dialog id="file-save-dialog" aria-labelledby="file-save-title" aria-describedby="file-save-description">
     <strong id="file-save-title">Also save to file?</strong>
@@ -294,6 +319,14 @@
       <details class="shortcut">
         <summary><span class="shortcut-key" data-shortcut-label="settings"></span><span class="shortcut-name">Toggle settings</span></summary>
         <div class="shortcut-explanation"><p>Open or close Settings outside text fields. Opening focuses the first group so Up/Down works immediately. Closing returns focus to the gear button. Holding the key does not toggle repeatedly.</p></div>
+      </details>
+      <details class="shortcut">
+        <summary><span class="shortcut-key" data-shortcut-label="toolsMode"></span><span class="shortcut-name">Switch tools shown</span></summary>
+        <div class="shortcut-explanation"><p>Press Shift+E outside a text field to switch between Everyday and Expanded. The search box accepts Alap in both views.</p></div>
+      </details>
+      <details class="shortcut">
+        <summary><span class="shortcut-key" data-shortcut-label="videoDetails"></span><span class="shortcut-name">Toggle video info</span></summary>
+        <div class="shortcut-explanation"><p>In Expanded mode, open or close the selected row’s details. Edit tags and read the saved description in the row.</p></div>
       </details>
       <details class="shortcut">
         <summary><span class="shortcut-key" data-shortcut-label="help"></span><span class="shortcut-name">Toggle help</span></summary>

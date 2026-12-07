@@ -156,6 +156,13 @@
       return { error: text(result.error, "error message", MAX_ERROR_CHARACTERS) };
     }
     if (operation === "bookmark") return metadata(value, expectedId);
+    if (operation === "description") {
+      const result = fields(value, ["id", "description"]);
+      identity(result, expectedId);
+      if (typeof result.description !== "string" || result.description.length > 10_000)
+        invalid("invalid video description");
+      return result;
+    }
     if (operation === "chapters") {
       const result = fields(value, ["id", "duration", "available", "chapters"]);
       identity(result, expectedId);

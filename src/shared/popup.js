@@ -5,9 +5,14 @@ import { createAlapTransfer, importAlapBackup } from "./alap-transfer.mjs";
 import { ALAP_MACROS_STORAGE_KEY } from "./alap-data.mjs";
 import { classifyPopupSearch, createAlapSearchView } from "./alap-search-view.mjs";
 import { createMacroStore } from "./alap-macro-store.mjs";
-import { createThemeImportController } from "./popup-theme-import.mjs";
+import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
+import { bindSearchFields, createDescriptionSearch } from "./search-fields.mjs";
+import { openWorkspace } from "./workspace-navigation.mjs";
+import { createVideoDetails } from "./popup-video-details.mjs";
+import { readYouTubeDescription } from "./video-description.mjs";
 
 const api = globalThis.browser ?? globalThis.chrome;
+globalThis.WAYPOINTS_STORAGE = connectBookmarkStorage();
 const backupTransfer = createAlapTransfer(WAYPOINTS_TRANSFER);
 const macroStore = createMacroStore(api);
 
@@ -38,7 +43,12 @@ const WATCH_RE = /^https:\/\/(www\.|m\.)?youtube\.com\/watch\?/;
 const CHAPTER_REFRESH_INTERVAL_MS = 5000;
 const TRASH_CLEANUP_INTERVAL_MS = 60000;
 let queue = Promise.resolve();
-const searchView = createAlapSearchView({ classify: classifyPopupSearch });
+const descriptionSearch = createDescriptionSearch(
+  (query) => WAYPOINTS_STORAGE.searchDescriptions?.(query) ?? [],
+  () => renderList(),
+  (ids) => WAYPOINTS_STORAGE.readDescriptions?.(ids) ?? {},
+);
+const searchView = createAlapSearchView({ classify: classifyPopupSearch, descriptionSearch });
 const refreshCoordinator = createPopupRefresh({
   async read() {
     const [snapshot, macroState] = await Promise.all([
@@ -55,7 +65,7 @@ const refreshCoordinator = createPopupRefresh({
 
 const playerClient = WAYPOINTS_CREATE_PLAYER_CLIENT({
   api,
-  actions: WAYPOINTS_PLAYER_ACTIONS,
+  actions: { ...WAYPOINTS_PLAYER_ACTIONS, description: readYouTubeDescription },
   resultSchema: WAYPOINTS_PLAYER_RESULTS,
   legacyFallback: WAYPOINTS_PLAYER_LEGACY_FALLBACK,
   watchPattern: WATCH_RE,
@@ -74,6 +84,11 @@ const searchDetails = document.getElementById("search-details");
 const searchFeedback = document.getElementById("search-feedback");
 const refreshSearch = document.getElementById("refresh-search");
 const searchControl = document.getElementById("search-control");
+const searchFields = document.getElementById("search-fields");
+const readSearchFields = bindSearchFields(searchFields, (fields) => {
+  renderList();
+  void changeSetting("searchFields", fields);
+});
 const actionsEl = document.querySelector(".actions");
 const clearSearchEl = document.getElementById("clear-search");
 let savedVideos = {};
@@ -100,14 +115,13 @@ const settingsController = WAYPOINTS_CREATE_POPUP_SETTINGS({
   getSettings: () => settings,
   onPersisted(next, autoBookmarkChanged) {
     settings = next;
+    readSearchFields.apply(settings.searchFields);
     if (autoBookmarkChanged) searchRequested = false;
   },
   refresh: () => render(),
   setStatus,
   closeFormatMenu: (restoreFocus) => exportsController.closeFormatMenu(restoreFocus),
   updateFormatUI: (formatId) => exportsController.updateFormatUI(formatId),
-  onThemeChange: () =>
-    themeImports.cancel({ focus: false }).catch((error) => setStatus(error.message)),
 });
 const { normalizeSettings, updateSettingsUI, changeSetting, setThumbnails } = settingsController;
 settings = normalizeSettings();
@@ -132,6 +146,7 @@ const exportsController = WAYPOINTS_CREATE_POPUP_EXPORTS({
   formats: WAYPOINTS_TRANSCRIPT,
   transfer: backupTransfer,
   readMacroLibrary: async () => (await macroStore.read()).library,
+  readDescriptions: (ids) => WAYPOINTS_STORAGE.readDescriptions?.(ids),
   player: playerClient,
   getSettings: () => settings,
   getVideos: () => savedVideos,
@@ -141,24 +156,15 @@ const exportsController = WAYPOINTS_CREATE_POPUP_EXPORTS({
   fileSave: fileSaveController,
 });
 const { closeFormatMenu } = exportsController;
-const themeImports = createThemeImportController({
-  document,
-  service: WAYPOINTS_THEME,
-  getSelection: () => settings.theme,
-  setStatus,
-  openPicker: WAYPOINTS_THEME_PICKER_IN_TAB
-    ? () => api.tabs.create({ url: api.runtime.getURL("themes.html") })
-    : undefined,
-});
 function setSettingsOpen(open) {
   if (open && markers.editorOpen) return setStatus("Save or cancel the open note first.");
+  if (open && videoDetails.isOpen) return setStatus("Save or close video info first.");
   const opening = open && !settingsOpen;
   if (open) {
     exportsController.captureTarget();
     if (!settingsOpen) settingsController.resetGroups();
   } else {
     closeFormatMenu(false);
-    themeImports.cancel({ focus: false }).catch((error) => setStatus(error.message));
   }
   settingsOpen = open;
   settingsPanel.hidden = !open;
@@ -249,6 +255,19 @@ const markers = WAYPOINTS_CREATE_POPUP_MARKERS({
   fmt,
 });
 
+const videoDetails = createVideoDetails({
+  document,
+  storage: WAYPOINTS_STORAGE,
+  player: playerClient,
+  listEl,
+  headerControl,
+  getVideos: () => savedVideos,
+  isExpanded: () => settings.toolsMode === "expanded",
+  canOpen: () => !settingsOpen && !markers.editorOpen,
+  refreshList: () => renderList(),
+  setStatus,
+});
+
 const listController = WAYPOINTS_CREATE_POPUP_LIST({
   document,
   listEl,
@@ -263,6 +282,7 @@ const listController = WAYPOINTS_CREATE_POPUP_LIST({
         retired: retiredBookmarks,
         scope: options.showTrash,
         includeChannelNames: options.includeChannelNames,
+        fields: options.toolsMode === "expanded" ? readSearchFields() : {},
       },
       query,
       { refresh },
@@ -271,13 +291,14 @@ const listController = WAYPOINTS_CREATE_POPUP_LIST({
   showSearchResults(result) {
     let detail = "";
     if (result.error) detail = result.error;
+    else if (result.descriptionStatus) detail = result.descriptionStatus;
     else if (result.stale) detail = `${result.resultCount} shown. Refresh to update.`;
     else if (result.rootInputCount !== null)
       detail = `${result.resultCount} of ${result.rootInputCount} matches`;
     else if (result.hasRefiners) detail = `${result.resultCount} shown`;
     if (searchFeedback.textContent !== detail) searchFeedback.textContent = detail;
     searchEl.setAttribute("aria-invalid", String(Boolean(result.error)));
-    refreshSearch.hidden = !(result.hasRefiners || result.invalidated);
+    refreshSearch.hidden = !(result.hasRefiners || result.invalidated || result.descriptionError);
     searchDetails.hidden =
       settingsOpen || showingBookmarkButton() || (!detail && refreshSearch.hidden);
   },
@@ -294,6 +315,8 @@ const listController = WAYPOINTS_CREATE_POPUP_LIST({
   setStatus,
   refresh: () => render(),
   markers,
+  isVideoDetailsOpen: () => videoDetails.isOpen,
+  openVideoDetails: videoDetails.toggle,
 });
 const { renderList } = listController;
 
@@ -301,6 +324,9 @@ const inputController = WAYPOINTS_CREATE_POPUP_INPUT({
   document,
   transfer: backupTransfer,
   isImportDialogOpen: () => document.getElementById("macro-import-dialog")?.open,
+  isVideoDetailsOpen: () => videoDetails.isOpen,
+  closeVideoDetails: videoDetails.close,
+  videoDetailsOwnsFocus: videoDetails.ownsFocus,
   player: playerClient,
   actions: bookmarks,
   dialogs,
@@ -324,6 +350,7 @@ const inputController = WAYPOINTS_CREATE_POPUP_INPUT({
   enqueue,
   setThumbnails,
   toggleMarkers: settingsController.toggleMarkers,
+  toggleToolsMode: settingsController.toggleToolsMode,
   setStatus,
   closePopup: () => window.close(),
 });
@@ -365,6 +392,7 @@ function showingBookmarkButton() {
 function updateHeaderMode() {
   const showButton = showingBookmarkButton();
   searchControl.hidden = settingsOpen || showButton;
+  searchFields.hidden = searchControl.hidden || settings.toolsMode !== "expanded";
   searchDetails.hidden =
     settingsOpen || showButton || (!searchFeedback.textContent && refreshSearch.hidden);
   restoreBookmarkEl.hidden = settingsOpen || !showButton;
@@ -391,6 +419,7 @@ function renderSnapshot(snapshot) {
   markers.sync(snapshot);
   savedVideos = snapshot.videos;
   trashVideos = snapshot.trash;
+  videoDetails.sync(snapshot, settings.toolsMode === "expanded");
   searchMacros = snapshot.macros ?? {};
   macroError = snapshot.macroError;
   retiredBookmarks = Object.create(null);
@@ -421,10 +450,15 @@ async function init() {
   onVideo = WATCH_RE.test(tab?.url || "") && Boolean(videoIdOf(tab.url));
   currentId = onVideo ? videoIdOf(tab.url) : null;
   settingsController.initControls();
-  themeImports.init();
+  for (const section of ["themes", "search", "backup"]) {
+    document.getElementById(`manage-${section}`).addEventListener("click", () =>
+      enqueue(() => openWorkspace(api, section)),
+    );
+  }
   fileSaveController.init();
   exportsController.init();
   updateSettingsUI();
+  readSearchFields.apply(settings.searchFields);
   dialogs.init();
   annotationEditor.init();
   restoreBookmarkEl.addEventListener("click", () => enqueue(restoreBookmark));
@@ -432,6 +466,7 @@ async function init() {
   refreshSearch.addEventListener("click", () => {
     if (markers.editorOpen) return;
     searchEl.focus();
+    descriptionSearch.invalidate();
     renderList({ refreshSearch: true });
   });
   settingsToggle.addEventListener("click", () => {
@@ -491,11 +526,13 @@ WAYPOINTS_THEME.subscribe?.((theme) => {
 });
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (descriptionsChanged(changes)) descriptionSearch.invalidate();
   if (changes.settings) {
     const next = normalizeSettings(changes.settings.newValue);
     if (next.autoBookmark !== settings.autoBookmark) searchRequested = false;
     settings = next;
     updateSettingsUI();
+    readSearchFields.apply(settings.searchFields);
   }
   if (
     WAYPOINTS_STORAGE.changed(changes) ||

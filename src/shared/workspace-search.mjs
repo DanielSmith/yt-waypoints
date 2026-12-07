@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import {
   normalizeVideoTags,
-  suggestTagSlug,
   validateAlapName,
   renameMacro,
   normalizeMacroLibrary,
@@ -12,12 +11,16 @@ import {
 import { createMacroExpander } from "./alap-macro-expansion.mjs";
 import { fetchCreatorTags, creatorTagOptions } from "./creator-tags.mjs";
 import { createMacroStore } from "./alap-macro-store.mjs";
+import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
+import { bindSearchFields, createDescriptionSearch } from "./search-fields.mjs";
 import { searchVideos } from "./alap-query.mjs";
+import { expressionUsesDescriptionRegex, MAX_PATTERN_LENGTH } from "./alap-regex.mjs";
+import { createTagFields } from "./alap-tag-fields.mjs";
 import { createPopupRefresh } from "./popup-refresh.mjs";
 
 export async function initializeSearchWorkspace() {
   const api = globalThis.browser ?? globalThis.chrome;
-  const storage = globalThis.WAYPOINTS_STORAGE;
+  const storage = connectBookmarkStorage();
   const macroStore = createMacroStore(api);
   const $ = (id) => document.getElementById("workspace-" + id);
   const order = (a, b) => (b.updated || 0) - (a.updated || 0) || a.id.localeCompare(b.id);
@@ -44,6 +47,32 @@ export async function initializeSearchWorkspace() {
     macroBusy = false,
     previewTimer;
   let rowLimit = 50;
+  const descriptionSearch = createDescriptionSearch(
+    (query) => storage.searchDescriptions?.(query) ?? [],
+    () => {
+      renderVideos();
+      if (macroDraft) renderPreview();
+    },
+    (ids) => storage.readDescriptions?.(ids) ?? {},
+  );
+  let searchFieldSave = Promise.resolve();
+  function persistSearchFields(fields) {
+    searchFieldSave = searchFieldSave
+      .then(async () => {
+        const { settings = {} } = await api.storage.local.get("settings");
+        const next = { ...settings, searchFields: fields };
+        if (globalThis.WAYPOINTS_THEME?.persistSettings) {
+          await globalThis.WAYPOINTS_THEME.persistSettings(next, ["searchFields"]);
+        } else {
+          await api.storage.local.set({ settings: next });
+        }
+      })
+      .catch((error) => tagStatus(error.message));
+  }
+  const readSearchFields = bindSearchFields($("search-fields"), (fields) => {
+    resetVideoFilter();
+    persistSearchFields(fields);
+  });
 
   const tagsDirty = () =>
     tagDraft &&
@@ -51,6 +80,7 @@ export async function initializeSearchWorkspace() {
   const macroDirty = () =>
     macroDraft &&
     ($("macro-name").value !== macroDraft.name ||
+      $("macro-kind").value !== macroDraft.kind ||
       $("macro-expression").value !== macroDraft.expression);
 
   const refresh = createPopupRefresh({
@@ -69,6 +99,7 @@ export async function initializeSearchWorkspace() {
       records = snapshot.records;
       catalog = Object.values(videos).sort(order);
       includeChannelNames = snapshot.settings.includeChannelNames !== false;
+      readSearchFields.apply(snapshot.settings.searchFields);
       registry = macroState.value;
       if (macroState.error) macroStatus(macroState.error);
       renderVideos();
@@ -81,12 +112,18 @@ export async function initializeSearchWorkspace() {
 
   function renderVideos() {
     const focusId = document.activeElement?.closest("#workspace-videos button")?.dataset.id;
-    // This field searches literal titles, channels and tags; Alap has its own preview.
-    const { ids } = searchVideos(catalog, $("filter").value, {
+    const query = $("filter").value;
+    const { tags, descriptions, annotations } = readSearchFields();
+    const matches = descriptionSearch.read(descriptions ? query : "");
+    const { ids } = searchVideos(catalog, query, {
       literal: true,
       includeChannelNames,
+      includeTags: tags,
+      includeAnnotations: annotations,
+      descriptionIds: matches?.ids,
     });
-    $("count").textContent = ids.length ? `${ids.length} matching videos` : "No matching videos.";
+    const count = matches?.status || (ids.length ? `${ids.length} matching videos` : "No matching videos.");
+    if ($("count").textContent !== count) $("count").textContent = count;
     $("videos").replaceChildren(
       ...ids.slice(0, rowLimit).map((id) => {
         const row = textNode("li", "");
@@ -193,40 +230,7 @@ export async function initializeSearchWorkspace() {
     if (!tagDraft) return;
     const id = tagDraft.base.id;
     $("video-title").textContent = videos[id] ? titleOf(videos[id]) : tagDraft.title;
-    const focusTag = document.activeElement?.closest("#workspace-tag-list button")?.dataset.tag;
-    $("tag-list").replaceChildren(
-      ...tagDraft.tags.map((tag) => {
-        const row = textNode("li", "");
-        const button = textNode("button", tag + " ×");
-        button.className = "secondary-button";
-        button.type = "button";
-        button.dataset.tag = tag;
-        button.setAttribute("aria-label", "Remove tag " + tag);
-        button.addEventListener("click", () => {
-          tagDraft.tags = tagDraft.tags.filter((item) => item !== tag);
-          tagDraft.removedTags.add(tag);
-          renderCreatorOptions();
-          $("tag-input").focus();
-          renderTags();
-        });
-        row.append(button);
-        return row;
-      }),
-    );
-    if (focusTag) {
-      const button = [...$("tag-list").querySelectorAll("button")].find(
-        (item) => item.dataset.tag === focusTag,
-      );
-      (button || $("tag-input")).focus({ preventScroll: true });
-    }
-    const tags = new Set(catalog.flatMap((video) => video.tags ?? []));
-    $("tag-suggestions").replaceChildren(
-      ...[...tags].sort().map((tag) => {
-        const option = document.createElement("option");
-        option.value = tag;
-        return option;
-      }),
-    );
+    tagFields.render();
     updateTagControls();
   }
 
@@ -248,8 +252,7 @@ export async function initializeSearchWorkspace() {
       $("creator-status").textContent = "";
       $("creator-list").replaceChildren();
       renderCreatorOptions();
-      $("tag-input").value = "";
-      $("slug").textContent = "";
+      tagFields.reset();
       tagStatus("");
       renderTags();
       renderVideos();
@@ -267,7 +270,8 @@ export async function initializeSearchWorkspace() {
     $("macros").replaceChildren(textNode("option", "Choose a macro"));
     $("macros").firstChild.value = "";
     for (const name of choices) {
-      const option = textNode("option", "@" + name);
+      const definition = registry.library.macros[name];
+      const option = textNode("option", Object.hasOwn(definition, "pattern") ? `/${name}/` : `@${name}`);
       option.value = name;
       $("macros").append(option);
     }
@@ -294,11 +298,8 @@ export async function initializeSearchWorkspace() {
       $("macros").value = macroDraft.name;
       return macroStatus("Save or cancel the current macro draft before opening another.");
     }
-    const expression = registry.library.macros[name]?.linkItems ?? "";
-    macroDraft = { name, expression, revision: registry.revision, library: registry.library };
+    loadMacroDraft(name, registry);
     $("macro-form").hidden = false;
-    $("macro-name").value = name;
-    $("macro-expression").value = expression;
     $("preview-selection").value = "";
     macroStatus("");
     renderMacroChoices();
@@ -307,9 +308,29 @@ export async function initializeSearchWorkspace() {
     $(name ? "macro-expression" : "macro-name").focus();
   }
 
+  function showMacroKind() {
+    const regex = $("macro-kind").value === "regex";
+    $("macro-source-label").textContent = regex ? "Regex pattern" : "Alap expression";
+    $("macro-expression").maxLength = regex ? MAX_PATTERN_LENGTH : ALAP_LIMITS.expressionCharacters;
+    $("expression-help").hidden = regex;
+    $("regex-help").hidden = !regex;
+  }
+
+  function loadMacroDraft(name, saved) {
+    const entry = saved.library.macros[name];
+    const kind = entry?.pattern === undefined ? "expression" : "regex";
+    const expression = entry?.pattern ?? entry?.linkItems ?? "";
+    macroDraft = { name, kind, expression, revision: saved.revision, library: saved.library };
+    $("macro-name").value = name;
+    $("macro-kind").value = kind;
+    $("macro-expression").value = expression;
+    showMacroKind();
+  }
+
   function draftLibrary() {
     const name = validateAlapName($("macro-name").value.trim());
-    const expression = $("macro-expression").value.trim();
+    const value = $("macro-expression").value;
+    const definition = $("macro-kind").value === "regex" ? { pattern: value } : { linkItems: value.trim() };
     const { library, name: original } = macroDraft;
     if (!original && Object.hasOwn(library.macros, name))
       throw new Error(`A macro named @${name} already exists.`);
@@ -318,7 +339,7 @@ export async function initializeSearchWorkspace() {
       name,
       library: normalizeMacroLibrary({
         version: base.version,
-        macros: { ...base.macros, [name]: { linkItems: expression } },
+        macros: { ...base.macros, [name]: definition },
       }),
     };
   }
@@ -345,11 +366,19 @@ export async function initializeSearchWorkspace() {
         return;
       }
       const expression = selection ? `(${selection}) @${name}` : `@${name}`;
-      const result = searchVideos(catalog, expression, { macros: library.macros });
+      const expandedPreview = expander.expandQuery(expression);
+      const regexDescriptions = expressionUsesDescriptionRegex(expandedPreview)
+        ? descriptionSearch.readAll(catalog.map((video) => video.id))
+        : undefined;
+      const result = searchVideos(catalog, expression, {
+        macros: library.macros,
+        descriptions: regexDescriptions?.map,
+      });
       const outcome =
-        result.rootInputCount === null
+        regexDescriptions?.status ||
+        (result.rootInputCount === null
           ? `${result.resultCount} matches`
-          : `${result.resultCount} of ${result.rootInputCount} matches`;
+          : `${result.resultCount} of ${result.rootInputCount} matches`);
       $("preview-count").textContent =
         outcome + (result.resultCount > 20 ? " (first 20 shown)" : "");
       $("preview-rows").replaceChildren(
@@ -386,7 +415,7 @@ export async function initializeSearchWorkspace() {
         registry = saved;
         macroDraft = undefined;
         openSavedMacroAfterWrite(name, saved);
-        macroStatus(`Saved @${name}.`);
+        macroStatus(macroDraft.kind === "regex" ? `Saved /${name}/.` : `Saved @${name}.`);
       }
       await refreshWorkspace();
     } catch (error) {
@@ -400,51 +429,35 @@ export async function initializeSearchWorkspace() {
   }
 
   function openSavedMacroAfterWrite(name, saved) {
-    macroDraft = {
-      name,
-      expression: saved.library.macros[name].linkItems,
-      revision: saved.revision,
-      library: saved.library,
-    };
-    $("macro-name").value = name;
-    $("macro-expression").value = macroDraft.expression;
+    loadMacroDraft(name, saved);
     renderMacroChoices();
     renderPreview();
   }
 
-  $("filter").maxLength = 4096;
-  $("filter").addEventListener("input", () => {
+  function resetVideoFilter() {
     rowLimit = 50;
     renderVideos();
-  });
+  }
+
+  $("filter").maxLength = ALAP_LIMITS.expressionCharacters;
+  $("filter").addEventListener("input", resetVideoFilter);
   $("more").addEventListener("click", () => {
     rowLimit += 50;
     renderVideos();
   });
-  $("tag-input").addEventListener("input", () => {
-    try {
-      const raw = $("tag-input").value;
-      $("slug").textContent = raw.trim() ? `Will add: ${suggestTagSlug(raw)}` : "";
-    } catch (error) {
-      $("slug").textContent = error.message;
-    }
-    updateTagControls();
-  });
-  $("tags").addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!tagDraft || tagBusy) return;
-    try {
-      const tag = suggestTagSlug($("tag-input").value);
-      tagDraft.tags = normalizeVideoTags([...new Set([...tagDraft.tags, tag])]);
-      tagDraft.removedTags.delete(tag);
-      renderCreatorOptions();
-      $("tag-input").value = "";
-      $("slug").textContent = "";
-      renderTags();
-      $("tag-input").focus();
-    } catch (error) {
-      tagStatus(error.message);
-    }
+  const tagFields = createTagFields({
+    form: $("tags"), input: $("tag-input"), list: $("tag-list"),
+    suggestions: $("tag-suggestions"), slug: $("slug"),
+    getDraft: () => tagDraft,
+    getSuggestions: () => catalog.flatMap((video) => video.tags ?? []),
+    canEdit: () => tagDraft && !tagBusy && !tagConflict(),
+    onChange(render) {
+      if (render) {
+        renderCreatorOptions();
+        renderTags();
+      } else updateTagControls();
+    },
+    onError: tagStatus,
   });
   $("creator-read").addEventListener("click", readCreatorSuggestions);
   $("creator-add").addEventListener("click", () => {
@@ -516,6 +529,11 @@ export async function initializeSearchWorkspace() {
     event.preventDefault();
     commitMacro();
   });
+  $("macro-kind").addEventListener("change", () => {
+    showMacroKind();
+    renderMacroConflicts();
+    renderPreview();
+  });
   for (const id of ["macro-name", "macro-expression", "preview-selection"]) {
     $(id).addEventListener("input", () => {
       renderMacroConflicts();
@@ -530,7 +548,9 @@ export async function initializeSearchWorkspace() {
     }
   });
   api.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (storage.changed(changes) || changes.settings)) refreshWorkspace();
+    if (area !== "local") return;
+    if (descriptionsChanged(changes)) descriptionSearch.invalidate();
+    if (storage.changed(changes) || changes.settings) refreshWorkspace();
   });
   macroStore.subscribe(refreshWorkspace);
   await refresh.refresh();

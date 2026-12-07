@@ -8,6 +8,7 @@ export function classifySearchInput(value) {
   const text = value.trim();
   // Mr. Smith and name@example.com remain ordinary text. A leading sigil or
   // sigil after an expression boundary selects strict Alap, including bare ./@.
-  return { kind: /(?:^|[\s(+|,\-])[.@]/.test(text) ? "alap" : "text", text };
+  const alap = /(?:^|[\s(+|,\-])(?:[.@]|\/[a-z0-9_]+\/[lutdnka]*(?=$|[\s)+|\-*]))/.test(text);
+  return { kind: alap ? "alap" : "text", text };
 }
 export const usesAlapSyntax = (value) => classifySearchInput(value).kind === "alap";

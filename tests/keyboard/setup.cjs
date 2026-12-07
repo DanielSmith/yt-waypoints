@@ -19,7 +19,6 @@ module.exports = function setupFixture(themeFixtures) {
     open: true,
     position: 700,
     settingsWrites: 0,
-    themeTabs: [],
   });
   const api = {
     runtime: {
@@ -58,10 +57,6 @@ module.exports = function setupFixture(themeFixtures) {
       onChanged: { addListener: (fn) => subscribers.push(fn) },
     },
     tabs: {
-      async create(options) {
-        fixture.themeTabs.push(options);
-        return { id: 99, ...options };
-      },
       async query(query) {
         return query.active
           ? [{ id: 1, url: "https://example.com/" }]

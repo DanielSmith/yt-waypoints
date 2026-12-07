@@ -63,6 +63,8 @@ async function main() {
     scope: false,
   };
   const read = (query, options) => view.read(inputs, query, options);
+  assert.deepEqual(read("work").ids, []);
+  inputs.fields = { tags: true };
   assert.deepEqual(read("work").ids, [A, B, C]);
   assert.equal(read(".").error, null);
   assert.deepEqual(read(".").ids, [A, B, C]);

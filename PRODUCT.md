@@ -14,7 +14,8 @@ storage, with manual JSON transfer between browsers.
 
 Compact, direct, familiar. Preserve the existing native-feeling system type,
 light and dark themes, and ordinary popup. No fullscreen overlay on YouTube,
-background worker, account flow, or extra permissions for shortcuts.
+account flow, or extra permissions for shortcuts. The background component
+handles local bookmark storage.
 
 ## Design principles
 

@@ -85,6 +85,34 @@ module.exports = async function settingsCases({
   cases.push(
     "Star toggles Settings with immediate focus, repeat guard, typing/modifier ownership and Help entry",
   );
+  const toolsMode = document.getElementById("tools-mode");
+  const expandedTools = [...document.querySelectorAll("[data-expanded-tool]")];
+  const manageThemes = document.getElementById("manage-themes");
+  check(manageThemes?.type === "button", "Manage themes must use the workspace opener");
+  check(!document.querySelector(".theme-tools, #theme-file, #theme-export, #theme-remove"), "The popup must only select or link to themes");
+  check(toolsMode.value === "everyday" && expandedTools.every((item) => item.hidden), "Everyday must be the default");
+  const typedE = await press(searchEl, "E", { shiftKey: true });
+  check(!typedE.defaultPrevented && toolsMode.value === "everyday", "E must remain typable in search");
+  const toggled = await press(settingsButton, "E", { shiftKey: true });
+  await settleActions();
+  check(toggled.defaultPrevented && toolsMode.value === "expanded" && !manageThemes.hidden && expandedTools.every((item) => !item.hidden), "E must show expanded tools");
+  check((await browser.storage.local.get("settings")).settings.toolsMode === "expanded", "Shortcut must persist the mode");
+  await press(settingsButton, "E", { shiftKey: true, repeat: true });
+  await settleActions();
+  check(toolsMode.value === "expanded", "Holding E must leave the selected mode alone");
+  await press(settingsButton, "E", { shiftKey: true });
+  await settleActions();
+  check(toolsMode.value === "everyday", "E must also return to Everyday");
+  toolsMode.value = "expanded";
+  toolsMode.dispatchEvent(new Event("change", { bubbles: true }));
+  await settleActions();
+  check(expandedTools.every((item) => !item.hidden), "Settings must show expanded tools");
+  toolsMode.value = "everyday";
+  toolsMode.dispatchEvent(new Event("change", { bubbles: true }));
+  await settleActions();
+  check(expandedTools.every((item) => item.hidden), "Settings must hide expanded tools again");
+  check((await browser.storage.local.get("settings")).settings.toolsMode === "everyday", "Settings selection must persist");
+  cases.push("E switches the saved tools mode, respects typing and repeat, and Settings controls visibility");
   settingsButton.focus();
   settingsButton.click();
   check(

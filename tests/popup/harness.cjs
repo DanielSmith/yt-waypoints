@@ -31,6 +31,7 @@ function createPopupHarness(flavor) {
     const clipboardWrites = [];
     const downloads = [];
     const timers = [];
+    let parseInPopup;
     const doc = {
       activeElement: null,
       listeners: {},
@@ -95,14 +96,16 @@ function createPopupHarness(flavor) {
       }
       querySelectorAll(selector) {
         return this.children.flatMap((e) => [
-          ...((selector === ".main" && e.className === "main") ||
-          (selector === ".bar" && e.className === "bar")
+          ...(selector === e.tag ||
+            (selector === ".main" && e.className === "main") ||
+            (selector === ".bar" && e.className === "bar")
             ? [e]
             : []),
           ...e.querySelectorAll(selector),
         ]);
       }
       querySelector(selector) {
+        if (selector === "summary") return this.querySelectorAll(selector)[0];
         return selector === ".bar"
           ? this.querySelectorAll(".bar")[0]
           : this.querySelectorAll(".main").find((e) => selector.includes(`"${e.dataset.id}"`));
@@ -182,6 +185,7 @@ function createPopupHarness(flavor) {
       "status",
       "search",
       "search-control",
+      "search-fields",
       "search-details",
       "search-feedback",
       "refresh-search",
@@ -190,6 +194,9 @@ function createPopupHarness(flavor) {
       "settings-toggle",
       "settings-toggle-label",
       "settings-panel",
+      "manage-themes",
+      "manage-search",
+      "manage-backup",
       "auto-bookmark",
       "scrub-seconds",
       "shift-multiplier",
@@ -198,6 +205,12 @@ function createPopupHarness(flavor) {
       "shift-preview",
     ];
     const els = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
+    const searchSummary = new FakeElement("summary");
+    searchSummary.textContent = "Search fields";
+    const searchOptions = ["tags", "descriptions", "annotations"].map(
+      (value) => Object.assign(new FakeElement("input"), { value, checked: false }),
+    );
+    els["search-fields"].append(searchSummary, ...searchOptions);
     for (const id of ["about-toggle", "about-dialog", "about-close", "about-version"])
       els[id] = new FakeElement();
     els["about-dialog"].showModal = function () {
@@ -208,6 +221,7 @@ function createPopupHarness(flavor) {
       els[id] = new FakeElement();
     els["deletion-mode"].tag = "select";
     els["theme-select"] = new FakeElement("select");
+    els["tools-mode"] = new FakeElement("select");
     for (const id of [
       "theme-import",
       "theme-import-help",
@@ -262,12 +276,13 @@ function createPopupHarness(flavor) {
       },
       storage: {
         local: {
-          get: async (key) =>
-            structuredClone(
+          get: async (key) => {
+            const result =
               key == null
                 ? data
-                : Object.fromEntries((Array.isArray(key) ? key : [key]).map((k) => [k, data[k]])),
-            ),
+                : Object.fromEntries((Array.isArray(key) ? key : [key]).map((k) => [k, data[k]]));
+            return parseInPopup(JSON.stringify(result));
+          },
           remove: async (keys) => {
             if (behavior.failStorageRemove) throw Error("Test cleanup failure");
             for (const key of keys) delete data[key];
@@ -353,6 +368,7 @@ function createPopupHarness(flavor) {
       },
       crypto: { randomUUID: require("node:crypto").randomUUID },
       navigator: {
+        locks: behavior.locks,
         clipboard: {
           writeText: async (text) => {
             if (behavior.failClipboard) throw Error("Clipboard unavailable");
@@ -365,9 +381,14 @@ function createPopupHarness(flavor) {
       Blob,
       TextEncoder,
       setTimeout: (fn) => timers.push(fn),
+      clearTimeout: (timer) => {
+        if (timer) timers[timer - 1] = () => {};
+      },
       CSS: { escape: (s) => s },
       console,
     });
+    // WebExtension storage returns data in the calling popup's JavaScript realm.
+    parseInPopup = vm.runInContext("JSON.parse", context);
     for (const script of popupScripts) {
       vm.runInContext(readBundle(extension, script), context, {
         filename: script,

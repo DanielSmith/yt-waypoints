@@ -79,7 +79,7 @@ def validate(package):
                 refs.append(attrs['href'])
 
     Page().feed((package / manifest['action']['default_popup']).read_text())
-    for page in ('themes.html', 'workspace.html'):
+    for page in ('workspace.html',):
         refs.append(page)
         Page().feed((package / page).read_text())
     for ref in refs:

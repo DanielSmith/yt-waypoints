@@ -9,6 +9,7 @@ import "../shared/player-results.js";
 import "../shared/alap-tags.js";
 import "../shared/storage.js";
 import { startAutosave } from "../shared/content.js";
+import { connectBookmarkStorage } from "../shared/bookmark-client.mjs";
 
 export default defineContentScript({
   matches: ["*://*.youtube.com/*"],
@@ -16,6 +17,6 @@ export default defineContentScript({
   // WXT can signal reinjection through document events without page messages.
   noScriptStartedPostMessage: true,
   main(context) {
-    startAutosave(context);
+    startAutosave(context, connectBookmarkStorage({ watch: true }));
   },
 });

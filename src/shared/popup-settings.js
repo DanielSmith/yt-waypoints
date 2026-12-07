@@ -14,13 +14,15 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
   updateFormatUI,
   setStatus,
   closeFormatMenu,
-  onThemeChange = () => {},
 }) => {
   const { navigateSummaries } = WAYPOINTS_POPUP_DOM;
   const policy = WAYPOINTS_SETTINGS_POLICY;
   const { defaults, numeric } = policy;
   let thumbnailChangePending = false;
   const settingsPanel = document.getElementById("settings-panel");
+  const toolsModeEl = document.getElementById("tools-mode");
+  const expandedTools = [...settingsPanel.querySelectorAll("[data-expanded-tool]")];
+  let showingExpanded = false;
   const groups = [...settingsPanel.querySelectorAll(".settings-group")];
   const headings = groups.map((group) => group.querySelector("summary"));
   const disclosures = WAYPOINTS_CREATE_DISCLOSURES(".settings-group-content");
@@ -85,6 +87,11 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
     ["offerSaveFile", offerSaveFileEl],
     ["showTrash", showTrashEl],
   ];
+  const searchFieldControls = [
+    ["tags", document.getElementById("search-field-tags")],
+    ["descriptions", document.getElementById("search-field-descriptions")],
+    ["annotations", document.getElementById("search-field-annotations")],
+  ];
 
   function updateScrubPreview({ scrubSeconds, shiftMultiplier }) {
     scrubValueEl.textContent = `${scrubSeconds} s`;
@@ -113,16 +120,32 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
       deletionMode: saved?.deletionMode === "permanent" ? "permanent" : defaults.deletionMode,
       trashDays: storage.retentionDays(saved?.trashDays),
       showTrash: typeof saved?.showTrash === "boolean" ? saved.showTrash : defaults.showTrash,
+      toolsMode: saved?.toolsMode === "expanded" ? "expanded" : defaults.toolsMode,
+      searchFields: policy.normalizeSearchFields(saved?.searchFields),
     };
   }
 
   function updateSettingsUI() {
     populateThemeChoices();
     const settings = getSettings();
+    const expanded = settings.toolsMode === "expanded";
+    toolsModeEl.value = settings.toolsMode;
+    if (showingExpanded && !expanded) {
+      if (expandedTools.some((element) => element.contains(document.activeElement)))
+        toolsModeEl.focus();
+    }
+    showingExpanded = expanded;
+    for (const element of expandedTools) element.hidden = !expanded;
     const themeLabel = themeService.choices.find((theme) => theme.id === settings.theme)?.label;
+    const activeSearchFields = expanded
+      ? Object.values(settings.searchFields || {}).filter(Boolean).length
+      : 0;
+    const searchSummary =
+      (settings.includeChannelNames ? "titles & channels" : "titles only") +
+      (activeSearchFields ? ` +${activeSearchFields}` : "");
     const summaries = {
       appearance: `${themeLabel} · thumbnails ${settings.showThumbnails ? "on" : "off"} · markers ${settings.showMarkers ? "on" : "off"}`,
-      bookmarks: `Auto-bookmark ${settings.autoBookmark ? "on" : "off"} · ${settings.includeChannelNames ? "titles & channels" : "titles only"}`,
+      bookmarks: `Auto-bookmark ${settings.autoBookmark ? "on" : "off"} · ${searchSummary}`,
       playback: `${settings.scrubSeconds}s · Shift ${settings.scrubSeconds * settings.shiftMultiplier}s`,
       trash: `${settings.deletionMode === "timed" ? `Trash for ${settings.trashDays} days` : "Delete immediately"} · ${settings.showTrash ? "visible" : "hidden"}`,
       transcripts: formats.get(settings.transcriptFormat).label,
@@ -136,6 +159,8 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
     if (themeService.sync) themeService.sync(settings.theme);
     else themeService.apply(settings.theme);
     for (const [name, control] of checkboxControls) control.checked = settings[name];
+    for (const [name, control] of searchFieldControls)
+      if (control) control.checked = Boolean(settings.searchFields?.[name]);
     thumbnailsEl.checked = settings.showThumbnails;
     thumbnailsEl.disabled = thumbnailChangePending;
     updateFormatUI(settings.transcriptFormat);
@@ -157,6 +182,15 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
       const showMarkers = !getSettings().showMarkers;
       await persistSettings({ ...getSettings(), showMarkers }, ["showMarkers"]);
       setStatus(showMarkers ? "Markers shown." : "Markers hidden.");
+    });
+  }
+
+  function toggleToolsMode() {
+    return enqueue(async () => {
+      const settings = getSettings();
+      const toolsMode = settings.toolsMode === "expanded" ? "everyday" : "expanded";
+      await persistSettings({ ...settings, toolsMode }, ["toolsMode"]);
+      setStatus(toolsMode === "expanded" ? "Expanded tools shown." : "Everyday tools shown.");
     });
   }
 
@@ -205,12 +239,17 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
       });
     }
     populateThemeChoices();
-    themeSelect.addEventListener("change", () => {
-      onThemeChange();
-      changeSetting("theme", themeService.normalize(themeSelect.value));
-    });
+    toolsModeEl.addEventListener("change", () => changeSetting("toolsMode", toolsModeEl.value));
+    themeSelect.addEventListener("change", () => changeSetting("theme", themeService.normalize(themeSelect.value)));
     for (const [name, control] of checkboxControls)
       control.addEventListener("change", () => changeSetting(name, control.checked));
+    for (const [name, control] of searchFieldControls)
+      control?.addEventListener("change", () =>
+        changeSetting("searchFields", {
+          ...getSettings().searchFields,
+          [name]: control.checked,
+        }),
+      );
     deletionModeEl.addEventListener("change", () =>
       changeSetting("deletionMode", deletionModeEl.value),
     );
@@ -257,6 +296,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
     updateSettingsUI,
     changeSetting,
     toggleMarkers,
+    toggleToolsMode,
     setThumbnails,
     initControls,
     enable,
