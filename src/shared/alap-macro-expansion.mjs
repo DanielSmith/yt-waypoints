@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Bounded local text substitution only. Callers first validate definition shapes
 // and grammar. No matching, registry extensions, I/O or executable definitions.
+import { scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+
 export function createMacroExpander(macros, limits) {
   const cache = new Map();
   const fail = (message) => {
@@ -16,12 +18,23 @@ export function createMacroExpander(macros, limits) {
         fail("expanded expression is too large");
       text += part;
     };
-    for (const match of source.matchAll(/@([a-z0-9_]+)/g)) {
-      const child = resolve(match[1], chain);
-      append(source.slice(previous, match.index));
+    for (let i = 0; i < source.length; i++) {
+      if (source[i] === "/") {
+        const literal = scanRegexLiteral(source, i);
+        if (literal && !literal.error) {
+          i = literal.end - 1;
+          continue;
+        }
+      }
+      if (source[i] !== "@") continue;
+      const match = /^[a-z0-9_]+/.exec(source.slice(i + 1));
+      if (!match) continue;
+      const child = resolve(match[0], chain);
+      append(source.slice(previous, i));
       append(child.text);
       childHeight = Math.max(childHeight, child.height);
-      previous = match.index + match[0].length;
+      previous = i + 1 + match[0].length;
+      i = previous - 1;
     }
     append(source.slice(previous));
     return { text, childHeight };

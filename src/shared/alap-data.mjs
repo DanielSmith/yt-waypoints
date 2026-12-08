@@ -3,10 +3,10 @@
 // Pure production contract for video-wide tags and global named Alap queries.
 // Shared syntax dependency only: no evaluation, DOM, storage or transfer wiring.
 import "./alap-tags.js";
-import { inspectExpression as inspectSyntax } from "../vendor/alap-tags-core/syntax.mjs";
+import { inspectExpression as inspectSyntax, scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
 import { ALAP_SORT_FIELDS } from "./alap-refiner-profile.mjs";
 import { createMacroExpander } from "./alap-macro-expansion.mjs";
-import { compileAlapRegex } from "./alap-regex.mjs";
+import { compileAlapRegex, extractSavedPattern } from "./alap-regex.mjs";
 
 const { MAX_TAGS, MAX_NAME, normalizeVideoTags, validateAlapName, validateVideoTag } = globalThis.WAYPOINTS_ALAP_TAGS;
 export { normalizeVideoTags, validateAlapName, validateVideoTag };
@@ -109,9 +109,14 @@ export function inspectExpandedAlapExpression(value, { modifier = false } = {}) 
   if (!modifier && result.kind === "modifier") fail("Choose a tag or view before this modifier");
   return result;
 }
-export function requireRegexPatterns(names, macros) {
-  for (const name of names) {
-    if (!own(macros, name) || !own(macros[name], "pattern")) fail(`unknown regex pattern /${name}/`);
+export function requireRegexPatterns(patterns, macros) {
+  for (const value of patterns) {
+    if (own(macros, value) && extractSavedPattern(macros[value]) !== null) continue;
+    try {
+      compileAlapRegex(value);
+    } catch (error) {
+      fail(error.message.replace(/\.$/, ""));
+    }
   }
 }
 export function macroDependencies(entry) {
@@ -119,12 +124,32 @@ export function macroDependencies(entry) {
   const { references, patterns } = inspectMacroExpression(entry.linkItems);
   return [...new Set([...references, ...patterns])];
 }
-export function rewriteMacroReferences(entry, names) {
+export function rewriteMacroReferences(entry, names, { rewritePatterns = true } = {}) {
   if (own(entry, "pattern")) return entry;
-  return { linkItems: entry.linkItems.replace(/@([a-z0-9_]+)|\/([a-z0-9_]+)\//g, (token, macro, pattern) => {
-    const renamed = names.get(macro ?? pattern);
-    return renamed ? (macro ? `@${renamed}` : `/${renamed}/`) : token;
-  }) };
+  const source = entry.linkItems;
+  let out = "";
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] === "/") {
+      const literal = scanRegexLiteral(source, i);
+      if (literal && !literal.error) {
+        const renamed = rewritePatterns && literal.isName ? names.get(literal.value) : undefined;
+        out += renamed ? `/${renamed}/${literal.fields}` : source.slice(i, literal.end);
+        i = literal.end - 1;
+        continue;
+      }
+    }
+    if (source[i] === "@") {
+      const match = /^[a-z0-9_]+/.exec(source.slice(i + 1));
+      if (match) {
+        const renamed = names.get(match[0]);
+        out += renamed ? `@${renamed}` : `@${match[0]}`;
+        i += match[0].length;
+        continue;
+      }
+    }
+    out += source[i];
+  }
+  return { linkItems: out };
 }
 export function normalizeMacros(value) {
   object(value);
@@ -175,8 +200,9 @@ export function renameMacro(value, oldName, newName) {
   if (oldName !== newName && own(library.macros, newName)) fail(`macro @${newName} already exists`);
   const next = Object.create(null);
   const names = new Map([[oldName, newName]]);
+  const rewritePatterns = extractSavedPattern(library.macros[oldName]) !== null;
   for (const [name, item] of Object.entries(library.macros)) {
-    next[name === oldName ? newName : name] = rewriteMacroReferences(item, names);
+    next[name === oldName ? newName : name] = rewriteMacroReferences(item, names, { rewritePatterns });
   }
   return normalizeMacroLibrary({ version: ALAP_MACROS_VERSION, macros: next });
 }
@@ -184,8 +210,11 @@ export function removeMacro(value, name) {
   const library = normalizeMacroLibrary(value);
   validateAlapName(name);
   if (!own(library.macros, name)) fail(`unknown macro @${name}`);
+  const isPattern = extractSavedPattern(library.macros[name]) !== null;
   for (const [other, item] of Object.entries(library.macros)) {
-    if (other !== name && macroDependencies(item).includes(name))
+    if (other === name || own(item, "pattern")) continue;
+    const { references, patterns } = inspectMacroExpression(item.linkItems);
+    if (references.includes(name) || (isPattern && patterns.includes(name)))
       fail(`@${other} depends on @${name}`);
   }
   delete library.macros[name];

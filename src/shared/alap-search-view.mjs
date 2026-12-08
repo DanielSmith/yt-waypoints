@@ -3,7 +3,7 @@
 import { classifySearchInput } from "./alap-search-input.mjs";
 import { createVideoSearchSnapshot } from "./alap-query.mjs";
 import { prepareAlapQuery } from "./alap-query-expression.mjs";
-import { expressionUsesDescriptionRegex } from "./alap-regex.mjs";
+import { expressionUsesDescriptionRegex, extractSavedPattern } from "./alap-regex.mjs";
 
 const fingerprint = (videos) =>
   JSON.stringify(
@@ -85,7 +85,7 @@ export function createAlapSearchView({
             : undefined;
       const expanded = prepared ? JSON.stringify([
         prepared.expandedExpression,
-        prepared.patterns.map((name) => prepared.macros[name].pattern),
+        prepared.patterns.map((name) => extractSavedPattern(prepared.macros[name]) ?? name),
       ]) : null;
       if (
         continuing &&

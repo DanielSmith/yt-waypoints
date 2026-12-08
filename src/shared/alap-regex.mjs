@@ -1,16 +1,56 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 
+import { scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+
 export const MAX_PATTERN_LENGTH = 256;
 const MAX_RESULTS = 100;
 const SCAN_BUDGET_MS = 20;
 const MAX_FIELD_LENGTH = 1024;
 const MAX_DESCRIPTION_LENGTH = 10_000;
 
+export function escapeInlineRegex(pattern) {
+  let out = "";
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+    if (ch === "\\" && i + 1 < pattern.length) {
+      out += ch + pattern[++i];
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      out += ch;
+      continue;
+    }
+    if (ch === "[") {
+      inClass = true;
+      out += ch;
+      continue;
+    }
+    out += ch === "/" ? "\\/" : ch;
+  }
+  return out;
+}
+
+export function extractSavedPattern(entry) {
+  if (!entry) return null;
+  if (typeof entry.pattern === "string") return entry.pattern;
+  if (typeof entry.linkItems !== "string") return null;
+  const text = entry.linkItems.trim();
+  const literal = scanRegexLiteral(text, 0);
+  if (!literal || literal.error || literal.end !== text.length || literal.fields) return null;
+  return literal.value;
+}
+
 export function expressionUsesDescriptionRegex(expression) {
   if (typeof expression !== "string") return false;
-  for (const [, fields] of expression.matchAll(/\/[a-z0-9_]+\/([lutdnka]*)/g)) {
-    if (!fields || fields.includes("a") || fields.includes("d")) return true;
+  for (let i = 0; i < expression.length; i++) {
+    if (expression[i] !== "/") continue;
+    const literal = scanRegexLiteral(expression, i);
+    if (!literal || literal.error) continue;
+    if (!literal.fields || literal.fields.includes("a") || literal.fields.includes("d")) return true;
+    i = literal.end - 1;
   }
   return false;
 }
@@ -26,7 +66,7 @@ export function compileAlapRegex(value) {
   }
 
   // Synchronous browser matching must be bounded even within a single test.
-  // Allow one variable repetition on a single atom and at most four branches.
+  // Allow one variable repetition on a single atom and at most six branches.
   let inClass = false;
   let repetitions = 0;
   let alternatives = 0;
@@ -52,8 +92,8 @@ export function compileAlapRegex(value) {
       index += 2;
       continue;
     }
-    if (char === "|" && ++alternatives > 3)
-      throw new Error("A regex can contain at most four alternatives.");
+    if (char === "|" && ++alternatives > 5)
+      throw new Error("A regex can contain at most six alternatives.");
     if (char === ")") groupEnd = index;
     const range = char === "{" && /^\{(\d+)(,\d*)?\}/.exec(value.slice(index));
     if (!"*+?".includes(char) && !range) continue;
@@ -73,11 +113,12 @@ export function createRegexResolver(records, macros, { includeChannelNames = tru
   const compiled = new Map();
   const now = () => globalThis.performance.now();
   let remaining = SCAN_BUDGET_MS;
-  return (name, fields) => {
-    const pattern = macros[name]?.pattern;
-    if (typeof pattern !== "string") throw new Error(`Unknown regex pattern /${name}/.`);
-    if (!compiled.has(name)) compiled.set(name, compileAlapRegex(pattern));
-    const regex = compiled.get(name);
+  return (value, fields) => {
+    const saved = macros && Object.hasOwn(macros, value) ? extractSavedPattern(macros[value]) : null;
+    const pattern = saved ?? value;
+    if (typeof pattern !== "string") throw new Error(`Unknown regex pattern /${value}/.`);
+    if (!compiled.has(pattern)) compiled.set(pattern, compileAlapRegex(pattern));
+    const regex = compiled.get(pattern);
     const all = !fields || fields.includes("a");
     const deadline = now() + remaining;
     const results = [];

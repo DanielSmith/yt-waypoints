@@ -114,20 +114,31 @@ Saved descriptions
 are available when the watch tab is closed and travel in bookmark JSON in
 both modes. Trash keeps the description available for restore.
 
-In **Manage tags and saved searches**, create a saved search with type
-**Regular expression**, for example `build_notes` with pattern
-`^build (guide|notes)`. Type `/build_notes/` to use it directly, or save a
-macro with an expression such as `.research + /build_notes/ *limit:5*`.
-Matching is case-insensitive. The suffix `/build_notes/l` searches titles
-only. Other field codes are `t` for tags, `u` for the video URL, `k` for the
-video ID, `d` for saved descriptions, `n` for annotations (title and marker
-notes), and `a` for all available regex fields.
-All-fields matching includes channel names and handles when that setting is on.
+In **Manage tags and saved searches**, **Find a video** supports the same plain-text,
+Search fields, tag, macro, and regex queries as the popup, and **Get YouTube tags**
+checks an open watch tab first and falls back to fetching the watch page directly.
 
-Regex queries allow up to five named patterns after macro expansion, 100
-matches per pattern, and a shared 20 ms scan budget. Each pattern can contain
-up to 256 characters, four alternatives, and one variable repeat. Repeated
-groups, lookaround, backreferences, and repeat counts above 128 are rejected.
+Use `/pattern/` directly in any Alap query—in the popup, **Find a video**, or
+**Saved searches**—for example `/(token|runs|acula)/` or
+`.research + /^build (guide|notes)/ *limit:5*`. In **Saved searches**, enter any
+Alap expression or regex in the single expression field; bare regex patterns such
+as `(token|runs|acula)` are wrapped in `/.../` automatically, and the `?` button
+shows examples. Escape a literal `/` inside a regex as `\/` (or `[/]`). Plain-text
+titles that contain `/` remain ordinary text search. Existing named regex entries
+continue to work via both `@name` and `/name/`.
+
+Regex matching is always case-insensitive and allows printable Unicode inside `/.../`.
+The suffix `/.../l` searches titles only. Other field codes are `t` for tags, `u`
+for the video URL, `k` for the video ID, `d` for saved descriptions, `n` for
+annotations (title and marker notes), and `a` for all available regex fields
+(the default). All-fields matching includes channel names and handles when that
+setting is on.
+
+Regex queries allow up to five regex terms after macro expansion, 100
+matches per regex, and a shared 20 ms scan budget. Each pattern can contain
+up to 256 characters, six alternatives, and one variable repeat. Repeated
+groups, lookaround, backreferences, control characters, and repeat counts above
+128 are rejected.
 
 An exact saved macro name wins over a standalone handle. If no macro matches,
 a standalone handle searches as text. Use double quotes around the whole query

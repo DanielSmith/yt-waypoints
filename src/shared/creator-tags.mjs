@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import "./youtube-values.js";
 import { suggestTagSlug } from "./alap-data.mjs";
+import { fetchYouTubeKeywords } from "./video-description.mjs";
 
 // Serialized by executeScript. Read only metadata Chrome/Firefox can see
 // in the loaded page. Never follow URLs or execute strings from the page.
@@ -60,13 +61,19 @@ function matchesWatch(value, id) {
   }
 }
 
-export async function fetchCreatorTags(api, id) {
+async function fetchCreatorTagsDirectly(id, fetchImpl) {
+  const result = await fetchYouTubeKeywords(id, fetchImpl);
+  if (result.error) throw new Error(result.error);
+  return result.keywords;
+}
+
+export async function fetchCreatorTags(api, id, fetchImpl = globalThis.fetch) {
   if (!WAYPOINTS_YOUTUBE_VALUES.isVideoId(id)) throw new Error("Invalid video ID.");
   const tabs = await api.tabs.query({ url: watchPatterns });
   const tab = tabs.find(
     (candidate) => Number.isInteger(candidate.id) && matchesWatch(candidate.url, id),
   );
-  if (!tab) throw new Error("Open this video on YouTube first, then try again.");
+  if (!tab) return fetchCreatorTagsDirectly(id, fetchImpl);
   const request = { target: { tabId: tab.id, frameIds: [0] }, func: readCreatorTags, args: [id] };
   let results;
   try {
@@ -98,10 +105,7 @@ export async function fetchCreatorTags(api, id) {
   }
   if (!matchesWatch(after?.url, id) || payload?.state === "changing")
     throw new Error("The YouTube tab changed videos. Open the matching video and try again.");
-  if (payload?.state === "unavailable")
-    throw new Error(
-      "Creator tags are not available yet. Wait for YouTube to load, or reload the video.",
-    );
+  if (payload?.state === "unavailable") return fetchCreatorTagsDirectly(id, fetchImpl);
   if (
     payload?.state !== "ready" ||
     payload.id !== id ||

@@ -91,15 +91,50 @@ async function main() {
   assert.equal(requestLog.length, 2);
   assert.deepEqual(requestLog[1].target, { tabId: 7, frameIds: [0] });
   assert.equal(requestLog[1].world, undefined);
-  const reject = (change, error) =>
-    assert.rejects(fetchCreatorTags({ ...api, ...change }, id), error);
-  await reject(
-    {
-      tabs: {
-        query: async () => [{ id: 7, url: "https://www.youtube.com.example/watch?v=" + id }],
+  const reject = (change, error, fetchImpl) =>
+    assert.rejects(fetchCreatorTags({ ...api, ...change }, id, fetchImpl), error);
+  const watchHtml = (videoDetails) =>
+    `<script>var ytInitialPlayerResponse = ${JSON.stringify({ videoDetails })};</script>`;
+  const mockFetch = (videoDetails, responseUrl = url) => async () => ({
+    ok: true,
+    url: responseUrl,
+    text: async () => watchHtml(videoDetails),
+  });
+  // Spoofed tab host is ignored and falls back to direct YouTube fetch.
+  assert.deepEqual(
+    await fetchCreatorTags(
+      {
+        ...api,
+        tabs: {
+          query: async () => [{ id: 7, url: "https://www.youtube.com.example/watch?v=" + id }],
+        },
       },
-    },
-    /Open this video/,
+      id,
+      mockFetch({ videoId: id, keywords: ["Direct Tag", "Direct Tag", "Second"] }),
+    ),
+    ["Direct Tag", "Second"],
+  );
+  // Unavailable open tab also falls back to direct YouTube fetch without asking to reload.
+  assert.deepEqual(
+    await fetchCreatorTags(
+      {
+        ...api,
+        scripting: { executeScript: async () => [{ frameId: 0, result: { state: "unavailable" } }] },
+      },
+      id,
+      mockFetch({ videoId: id, keywords: ["Fallback Tag"] }),
+    ),
+    ["Fallback Tag"],
+  );
+  await reject(
+    { tabs: { query: async () => [] } },
+    /Could not load video info/,
+    mockFetch({ videoId: id, keywords: ["x"] }, "https://evil.example/watch?v=" + id),
+  );
+  await reject(
+    { tabs: { query: async () => [] } },
+    /Could not find this video/,
+    mockFetch({ videoId: other, keywords: ["x"] }),
   );
   await reject(
     { tabs: { ...api.tabs, get: async () => ({ url: url.replace(id, other) }) } },

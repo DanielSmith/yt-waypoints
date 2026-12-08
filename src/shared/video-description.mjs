@@ -49,9 +49,8 @@ function readJsonObjectAt(text, start) {
   return null;
 }
 
-export function extractYouTubeDescription(html, id) {
-  if (typeof html !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(id))
-    return { error: "Could not read video info from YouTube." };
+function extractYouTubeVideoDetails(html, id) {
+  if (typeof html !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
   const pattern = /(?:ytInitialPlayerResponse|window\[["']ytInitialPlayerResponse["']\])\s*=\s*\{/g;
   for (const match of html.matchAll(pattern)) {
     const jsonText = readJsonObjectAt(html, match.index + match[0].length - 1);
@@ -59,16 +58,38 @@ export function extractYouTubeDescription(html, id) {
     try {
       const parsed = JSON.parse(jsonText);
       const details = parsed?.videoDetails;
-      if (details?.videoId === id && typeof details.shortDescription === "string")
-        return { id, description: details.shortDescription.slice(0, 10_000) };
+      if (details?.videoId === id) return details;
     } catch {
       // Keep scanning in case an earlier match was inside another script string.
     }
   }
+  return null;
+}
+
+export function extractYouTubeDescription(html, id) {
+  if (typeof html !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(id))
+    return { error: "Could not read video info from YouTube." };
+  const details = extractYouTubeVideoDetails(html, id);
+  if (typeof details?.shortDescription === "string")
+    return { id, description: details.shortDescription.slice(0, 10_000) };
   return { error: "Could not find this video’s description on YouTube." };
 }
 
-export async function fetchYouTubeDescription(id, fetchImpl = globalThis.fetch) {
+export function extractYouTubeKeywords(html, id) {
+  if (typeof html !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(id))
+    return { error: "Could not read creator tags from YouTube." };
+  const details = extractYouTubeVideoDetails(html, id);
+  if (!details) return { error: "Could not find this video’s tags on YouTube." };
+  const items = Array.isArray(details.keywords) ? details.keywords : [];
+  const keywords = [];
+  for (let i = 0; i < Math.min(items.length, 100); i++) {
+    const item = items[i];
+    if (typeof item === "string" && item.length > 0 && item.length <= 256) keywords.push(item);
+  }
+  return { id, keywords: [...new Set(keywords)] };
+}
+
+async function fetchYouTubeWatchHtml(id, fetchImpl = globalThis.fetch) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id))
     return { error: "Invalid video ID." };
   if (typeof fetchImpl !== "function")
@@ -93,8 +114,7 @@ export async function fetchYouTubeDescription(id, fetchImpl = globalThis.fetch) 
       if (!YOUTUBE_ORIGINS.has(origin))
         return { error: "Could not load video info from YouTube." };
     }
-    const html = await response.text();
-    return extractYouTubeDescription(html, id);
+    return { html: await response.text() };
   } catch (error) {
     if (error?.name === "AbortError")
       return { error: "Timed out while getting video info from YouTube." };
@@ -102,6 +122,18 @@ export async function fetchYouTubeDescription(id, fetchImpl = globalThis.fetch) 
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
+}
+
+export async function fetchYouTubeDescription(id, fetchImpl = globalThis.fetch) {
+  const result = await fetchYouTubeWatchHtml(id, fetchImpl);
+  if (result.error) return result;
+  return extractYouTubeDescription(result.html, id);
+}
+
+export async function fetchYouTubeKeywords(id, fetchImpl = globalThis.fetch) {
+  const result = await fetchYouTubeWatchHtml(id, fetchImpl);
+  if (result.error) return result;
+  return extractYouTubeKeywords(result.html, id);
 }
 
 // Runs as a serialized function in the matching watch tab.

@@ -35,7 +35,7 @@ In Expanded mode, hover or focus any bookmark and click the circled **`i`** (or 
 - **Fast inline tagging:** Type or paste tags separated by spaces or commas—they save automatically as you go, with case-insensitive matching that preserves your original capitalization.
 - **Saved YouTube descriptions:** When you bookmark a video, Waypoints captures its description in the background so you can read and search it later—even after the YouTube tab is closed. Missing a description on an older bookmark? Click **Get info** to fetch and save it directly.
 - **Automatic hashtags:** Hashtags in a video’s description (like `#synth` or `#tutorial`) are imported as tags the first time it’s processed. If you remove one and change your mind, **Add hashtags from description** brings it back.
-- **Creator keywords:** In the Search workspace, **Get YouTube tags** lets you pull creator keywords from an open watch tab straight into your tag draft.
+- **Creator keywords:** In the Search workspace, **Get YouTube tags** pulls creator keywords from an open watch tab—or fetches them directly from YouTube when the tab is closed—straight into your tag draft.
 
 ---
 
@@ -43,7 +43,7 @@ In Expanded mode, hover or focus any bookmark and click the circled **`i`** (or 
 
 - **Opt-in search fields:** Open **Search fields** in the Expanded search bar (or **Settings → Bookmarks & search → Also search in**) to include **Tags**, **Saved descriptions**, or **Annotations** in plain-text search. Your checkboxes are remembered locally.
 - **Tag queries and saved searches (Alap):** Filter by tag (`.research`), combine with `+` (and), `|` (or), `-` (exclude), and parentheses, or save reusable searches as `@macros` (works in both Everyday and Expanded modes).
-- **Named regular expressions & refiners:** Create named regex patterns in the Search workspace (e.g., `/build_notes/` or field-specific `/build_notes/d` for descriptions) and refine results with `*sort:*`, `*reverse*`, `*limit:*`, `*skip:*`, and `*shuffle*`.
+- **Inline regular expressions & refiners:** Use bounded regexes directly in any search or saved macro (e.g. `/(token|runs|acula)/`, field-specific `/(token|runs)/l` for titles or `/.../d` for descriptions, or combined like `.ai + /(token|claude)/ *limit:5*`) and refine results with `*sort:*`, `*reverse*`, `*limit:*`, `*skip:*`, and `*shuffle*`. Bare regex patterns in **Saved searches** wrap automatically.
 
 ---
 
@@ -51,7 +51,7 @@ In Expanded mode, hover or focus any bookmark and click the circled **`i`** (or 
 
 Instead of cramming heavy editors into a small toolbar popup, 3.0 adds a full-page **Workspace** tab with three sections:
 
-- **Search:** Organize tags across your library, build and preview saved searches and regex patterns, and pull creator keywords.
+- **Search:** Filter your library with plain text, tags, macros, or inline regexes, organize tags, pull creator keywords, and build and preview saved searches in one unified editor (with a built-in `?` examples guide).
 - **Themes:** Import, edit, preview, export, and back up custom themes.
 - **Backup:** Open via **Settings → Backup & files → Import or export backup** to drag-and-drop or browse `.json` backup files, paste backup JSON, download a backup file, or copy JSON to your clipboard—with clear conflict choices (**Keep saved**, **Replace**, **Rename**) when importing saved searches.
 

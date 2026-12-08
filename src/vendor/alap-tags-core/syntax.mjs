@@ -6,12 +6,47 @@ export const TAG_PARSER_LIMITS = Object.freeze({
   groups: 32,
   refiners: 32,
   regexQueries: 5,
+  regexCharacters: 256,
   count: 1000000,
 });
 export const fail = (message) => {
   throw new Error(`Invalid tag expression: ${message}.`);
 };
 const namePattern = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+
+export function scanRegexLiteral(expression, start) {
+  if (expression[start] !== "/") return null;
+  let inClass = false;
+  for (let i = start + 1; i < expression.length; i++) {
+    const ch = expression[i];
+    if (ch === "\\") {
+      if (i + 1 >= expression.length) return { error: "unclosed regex literal" };
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      continue;
+    }
+    if (ch === "[") {
+      inClass = true;
+      continue;
+    }
+    if (ch === "/") {
+      const value = expression.slice(start + 1, i);
+      if (!value || value.length > TAG_PARSER_LIMITS.regexCharacters)
+        return { error: "expected a regex of 1 to 256 characters" };
+      if (/[\u0000-\u001f\u007f]/.test(value))
+        return { error: "control characters are not allowed in a regex" };
+      const fields = /^[lutdnka]*/.exec(expression.slice(i + 1))[0];
+      const end = i + 1 + fields.length;
+      if (end < expression.length && !/[\s)+|\-*]/.test(expression[end]))
+        return { error: "invalid regex field flag (use l, t, d, n, u, k, or a; matching is already case-insensitive)" };
+      return { value, fields, end, isName: value.length <= 64 && namePattern.test(value) };
+    }
+  }
+  return { error: "unclosed regex literal" };
+}
 
 export function parseRefinerStep(value, fields = ["label"]) {
   const [name, ...args] = value.split(":");
@@ -40,7 +75,7 @@ export function tokenize(
     typeof expression !== "string" ||
     !expression.trim() ||
     expression.length > characters ||
-    /[^\x20-\x7e\t\r\n]/.test(expression)
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(expression)
   )
     fail("empty, invalid or oversized expression");
   const tokens = [];
@@ -69,12 +104,11 @@ export function tokenize(
       continue;
     }
     if (ch === "/") {
-      const match = /^\/([a-z0-9_]+)\/([lutdnka]*)/.exec(expression.slice(position));
-      if (!match || match[1].length > 64 || !namePattern.test(match[1]))
-        fail("expected a named regex such as /pattern/");
+      const literal = scanRegexLiteral(expression, position);
+      if (!literal || literal.error) fail(literal?.error || "expected a regex such as /pattern/");
       if (++regexQueries > TAG_PARSER_LIMITS.regexQueries) fail("at most five regex searches are allowed");
-      tokens.push({ type: "REGEX", value: match[1], fields: match[2] });
-      position += match[0].length;
+      tokens.push({ type: "REGEX", value: literal.value, fields: literal.fields, isName: literal.isName });
+      position = literal.end;
       continue;
     }
     if (ch === "*") {
@@ -111,7 +145,7 @@ export function parseTokens(tokens, { modifier = false } = {}) {
       if (tokens[pos++]?.type !== ")") fail("unclosed group");
       return node;
     }
-    fail("expected a tag, named regex, or group");
+    fail("expected a tag, regex, or group");
   }
   function segment(depth) {
     const first = term(depth),

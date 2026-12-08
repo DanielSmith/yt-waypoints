@@ -5,6 +5,7 @@ import {
   validateAlapName,
   renameMacro,
   normalizeMacroLibrary,
+  inspectMacroExpression,
   inspectExpandedAlapExpression,
   ALAP_LIMITS,
 } from "./alap-data.mjs";
@@ -14,7 +15,13 @@ import { createMacroStore } from "./alap-macro-store.mjs";
 import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
 import { bindSearchFields, createDescriptionSearch } from "./search-fields.mjs";
 import { searchVideos } from "./alap-query.mjs";
-import { expressionUsesDescriptionRegex, MAX_PATTERN_LENGTH } from "./alap-regex.mjs";
+import { classifyPopupSearch, createAlapSearchView } from "./alap-search-view.mjs";
+import {
+  compileAlapRegex,
+  escapeInlineRegex,
+  expressionUsesDescriptionRegex,
+  MAX_PATTERN_LENGTH,
+} from "./alap-regex.mjs";
 import { createTagFields } from "./alap-tag-fields.mjs";
 import { createPopupRefresh } from "./popup-refresh.mjs";
 
@@ -55,6 +62,10 @@ export async function initializeSearchWorkspace() {
     },
     (ids) => storage.readDescriptions?.(ids) ?? {},
   );
+  const videoSearch = createAlapSearchView({
+    classify: classifyPopupSearch,
+    descriptionSearch,
+  });
   let searchFieldSave = Promise.resolve();
   function persistSearchFields(fields) {
     searchFieldSave = searchFieldSave
@@ -80,7 +91,6 @@ export async function initializeSearchWorkspace() {
   const macroDirty = () =>
     macroDraft &&
     ($("macro-name").value !== macroDraft.name ||
-      $("macro-kind").value !== macroDraft.kind ||
       $("macro-expression").value !== macroDraft.expression);
 
   const refresh = createPopupRefresh({
@@ -113,16 +123,22 @@ export async function initializeSearchWorkspace() {
   function renderVideos() {
     const focusId = document.activeElement?.closest("#workspace-videos button")?.dataset.id;
     const query = $("filter").value;
-    const { tags, descriptions, annotations } = readSearchFields();
-    const matches = descriptionSearch.read(descriptions ? query : "");
-    const { ids } = searchVideos(catalog, query, {
-      literal: true,
-      includeChannelNames,
-      includeTags: tags,
-      includeAnnotations: annotations,
-      descriptionIds: matches?.ids,
-    });
-    const count = matches?.status || (ids.length ? `${ids.length} matching videos` : "No matching videos.");
+    const result = videoSearch.read(
+      {
+        videos: catalog,
+        macros: registry?.library.macros ?? {},
+        scope: "workspace",
+        includeChannelNames,
+        fields: readSearchFields(),
+      },
+      query,
+      { refresh: true },
+    );
+    const ids = result.ids;
+    const count =
+      result.error ||
+      result.status ||
+      (ids.length ? `${ids.length} matching videos` : "No matching videos.");
     if ($("count").textContent !== count) $("count").textContent = count;
     $("videos").replaceChildren(
       ...ids.slice(0, rowLimit).map((id) => {
@@ -270,8 +286,7 @@ export async function initializeSearchWorkspace() {
     $("macros").replaceChildren(textNode("option", "Choose a macro"));
     $("macros").firstChild.value = "";
     for (const name of choices) {
-      const definition = registry.library.macros[name];
-      const option = textNode("option", Object.hasOwn(definition, "pattern") ? `/${name}/` : `@${name}`);
+      const option = textNode("option", `@${name}`);
       option.value = name;
       $("macros").append(option);
     }
@@ -308,29 +323,35 @@ export async function initializeSearchWorkspace() {
     $(name ? "macro-expression" : "macro-name").focus();
   }
 
-  function showMacroKind() {
-    const regex = $("macro-kind").value === "regex";
-    $("macro-source-label").textContent = regex ? "Regex pattern" : "Alap expression";
-    $("macro-expression").maxLength = regex ? MAX_PATTERN_LENGTH : ALAP_LIMITS.expressionCharacters;
-    $("expression-help").hidden = regex;
-    $("regex-help").hidden = !regex;
+  function normalizeSavedExpression(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) return "";
+    try {
+      inspectMacroExpression(trimmed);
+      return trimmed;
+    } catch (alapError) {
+      if (/^(?:\.[A-Za-z0-9_]|[@*/])/.test(trimmed)) throw alapError;
+      compileAlapRegex(trimmed);
+      const escaped = escapeInlineRegex(trimmed);
+      if (escaped.length > MAX_PATTERN_LENGTH)
+        throw new Error("A regex needs 1 to 256 characters.");
+      return `/${escaped}/`;
+    }
   }
 
   function loadMacroDraft(name, saved) {
     const entry = saved.library.macros[name];
-    const kind = entry?.pattern === undefined ? "expression" : "regex";
-    const expression = entry?.pattern ?? entry?.linkItems ?? "";
-    macroDraft = { name, kind, expression, revision: saved.revision, library: saved.library };
+    const expression =
+      entry?.pattern !== undefined ? `/${escapeInlineRegex(entry.pattern)}/` : entry?.linkItems ?? "";
+    macroDraft = { name, expression, revision: saved.revision, library: saved.library };
     $("macro-name").value = name;
-    $("macro-kind").value = kind;
     $("macro-expression").value = expression;
-    showMacroKind();
   }
 
   function draftLibrary() {
     const name = validateAlapName($("macro-name").value.trim());
-    const value = $("macro-expression").value;
-    const definition = $("macro-kind").value === "regex" ? { pattern: value } : { linkItems: value.trim() };
+    const expression = normalizeSavedExpression($("macro-expression").value);
+    const definition = { linkItems: expression };
     const { library, name: original } = macroDraft;
     if (!original && Object.hasOwn(library.macros, name))
       throw new Error(`A macro named @${name} already exists.`);
@@ -415,7 +436,7 @@ export async function initializeSearchWorkspace() {
         registry = saved;
         macroDraft = undefined;
         openSavedMacroAfterWrite(name, saved);
-        macroStatus(macroDraft.kind === "regex" ? `Saved /${name}/.` : `Saved @${name}.`);
+        macroStatus(`Saved @${name}.`);
       }
       await refreshWorkspace();
     } catch (error) {
@@ -529,16 +550,41 @@ export async function initializeSearchWorkspace() {
     event.preventDefault();
     commitMacro();
   });
-  $("macro-kind").addEventListener("change", () => {
-    showMacroKind();
-    renderMacroConflicts();
-    renderPreview();
-  });
   for (const id of ["macro-name", "macro-expression", "preview-selection"]) {
     $(id).addEventListener("input", () => {
       renderMacroConflicts();
       clearTimeout(previewTimer);
       previewTimer = setTimeout(renderPreview, 150);
+    });
+  }
+  const macroHelpToggle = $("macro-help-toggle");
+  const macroHelpPopover = $("macro-help-popover");
+  const macroHelpClose = $("macro-help-close");
+  if (macroHelpToggle && macroHelpPopover) {
+    const setMacroHelpOpen = (open, restoreFocus = false) => {
+      macroHelpPopover.hidden = !open;
+      macroHelpToggle.setAttribute("aria-expanded", String(open));
+      if (!open && restoreFocus) macroHelpToggle.focus();
+    };
+    macroHelpToggle.addEventListener("click", () => {
+      setMacroHelpOpen(macroHelpPopover.hidden);
+    });
+    macroHelpClose?.addEventListener("click", () => setMacroHelpOpen(false, true));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !macroHelpPopover.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        setMacroHelpOpen(false, true);
+      }
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (
+        !macroHelpPopover.hidden &&
+        !macroHelpPopover.contains(event.target) &&
+        !macroHelpToggle.contains(event.target)
+      ) {
+        setMacroHelpOpen(false);
+      }
     });
   }
   addEventListener("beforeunload", (event) => {

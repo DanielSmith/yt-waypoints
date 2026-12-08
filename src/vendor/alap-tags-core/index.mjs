@@ -91,7 +91,7 @@ export class TagExpressionParser {
       return { ids, inputCount: null };
     }
     if (node.type === "regex") {
-      if (!options.resolveRegex) fail("named regex requires a local pattern registry");
+      if (!options.resolveRegex) fail("regex requires a local resolver");
       const ids = options.resolveRegex(node.value, node.fields);
       return { ids, inputCount: null };
     }

@@ -169,12 +169,22 @@ async function exercise(testThemes, previewTheme) {
   const originalQuery = browser.tabs.query;
   const originalGet = browser.tabs.get;
   const originalExecute = browser.scripting.executeScript;
+  const originalFetch = globalThis.fetch;
   browser.tabs.query = async () => [];
+  globalThis.fetch = async () => ({
+    ok: true,
+    url: youtubeURL,
+    text: async () =>
+      `var ytInitialPlayerResponse = ${JSON.stringify({
+        videoDetails: { videoId: recordId, keywords: ["Research Notes", "Direct Topic"] },
+      })};`,
+  });
   $("workspace-creator-read").click();
   await waitFor(
-    () => /Open this video/.test($("workspace-creator-status").textContent),
-    "Closed video guidance missing",
+    () => Boolean($("workspace-creator-list").querySelector('input[value="direct_topic"]')),
+    "Direct YouTube creator-tag fetch failed when video tab is closed",
   );
+  globalThis.fetch = originalFetch;
   browser.tabs.query = async () => [{ id: 7, url: youtubeURL }];
   browser.tabs.get = async () => ({ url: youtubeURL });
   browser.scripting.executeScript = async () => [
@@ -300,18 +310,21 @@ async function exercise(testThemes, previewTheme) {
   cases.push("stale draft, atomic macro rename, and guarded deletion");
 
   $("workspace-macro-new").click();
-  fill("workspace-macro-kind", "regex", "change");
   fill("workspace-macro-name", "study");
   const escapedTitle = bookmark.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   fill("workspace-macro-expression", `^${escapedTitle}$`);
-  await waitFor(() => $("workspace-preview-count").textContent === "1 matches", "Regex preview failed");
+  await waitFor(() => $("workspace-preview-count").textContent === "1 matches", "Bare regex preview failed");
   submit("workspace-macro-form");
-  await waitFor(() => $("workspace-macro-status").textContent === "Saved /study/.", "Regex save failed");
+  await waitFor(() => $("workspace-macro-status").textContent === "Saved @study.", "Bare regex save failed");
+  check(
+    $("workspace-macro-expression").value === `/^${escapedTitle.replace(/\//g, "\\/")}$/`,
+    "Bare regex was not auto-wrapped in slashes on save",
+  );
   $("workspace-macro-new").click();
   fill("workspace-macro-name", "study_view");
-  fill("workspace-macro-expression", "/study/l + .research_notes *limit:1*");
+  fill("workspace-macro-expression", `/^${escapedTitle.replace(/\//g, "\\/")}$/l + .research_notes *limit:1*`);
   submit("workspace-macro-form");
-  await waitFor(() => $("workspace-macro-status").textContent === "Saved @study_view.", "Macro containing regex failed to save");
+  await waitFor(() => $("workspace-macro-status").textContent === "Saved @study_view.", "Macro containing inline regex failed to save");
 
   const popup = document.createElement("iframe");
   popup.title = "Popup backed by the same fixture storage";
@@ -322,7 +335,7 @@ async function exercise(testThemes, previewTheme) {
     return input && !input.disabled;
   }, "Popup did not load");
   const popupSearch = popup.contentDocument.getElementById("search");
-  for (const query of ["/study/l", "@study_view"]) {
+  for (const query of [`/^${escapedTitle.replace(/\//g, "\\/")}$/l`, "@study", "@study_view"]) {
     popupSearch.value = query;
     popupSearch.dispatchEvent(new popup.contentWindow.Event("input", { bubbles: true }));
     await waitFor(() => popup.contentDocument.querySelector("#list .main")?.dataset.id === recordId, "Popup regex search failed");
@@ -336,6 +349,21 @@ async function exercise(testThemes, previewTheme) {
   );
   popup.remove();
   cases.push("saved tags and macro run in the packaged popup");
+
+  $("backup-tab").click();
+  await waitFor(() => !$("workspace-backup").hidden, "Backup tab did not open");
+  await waitFor(
+    () => /\b3 saved searches\b/.test($("backup-export-summary").textContent),
+    "Backup summary did not report saved search count",
+  );
+  $("backup-download").click();
+  await waitFor(
+    () => /^Downloaded yt-waypoints-bookmarks-/.test($("backup-export-status").textContent),
+    "Backup download failed",
+  );
+  $("search-tab").click();
+  await waitFor(() => !$("workspace-search").hidden, "Search tab did not reopen");
+  cases.push("backup tab reports saved searches and downloads JSON backup");
 
   fill("workspace-tag-input", "draft still here");
   await WAYPOINTS_STORAGE.trash(recordId);
@@ -430,7 +458,7 @@ async function main() {
       fixturePath,
       temporary,
       options: { windowSize: { width, height: 760 }, preview: previewTheme },
-      expectedFeatures: [{ name: "workspace", expectedCases: 15 }],
+      expectedFeatures: [{ name: "workspace", expectedCases: 16 }],
     });
     console.log(`PASS: ${flavor} workspace, ${report.cases.length} browser scenario groups`);
   } finally {

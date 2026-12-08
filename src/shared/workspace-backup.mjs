@@ -54,14 +54,14 @@ export async function initializeBackupWorkspace() {
 
   async function refreshSummary() {
     try {
-      const [snapshot, library] = await Promise.all([
+      const [snapshot, macroState] = await Promise.all([
         storage.read(),
-        macroStore.read().catch(() => ({ macros: {} })),
+        macroStore.read().catch(() => ({ library: { macros: {} } })),
       ]);
       const ids = Object.keys(snapshot.videos);
       const descriptions = ids.length ? (await storage.readDescriptions?.(ids)) ?? {} : {};
       const descriptionCount = Object.values(descriptions).filter((text) => text?.trim()).length;
-      const macroCount = Object.keys(library?.macros || {}).length;
+      const macroCount = Object.keys(macroState?.library?.macros || {}).length;
       const parts = [
         `${ids.length} ${ids.length === 1 ? "bookmark" : "bookmarks"}`,
         `${descriptionCount} saved ${descriptionCount === 1 ? "description" : "descriptions"}`,
@@ -132,7 +132,7 @@ export async function initializeBackupWorkspace() {
   }
 
   async function buildBackupJson() {
-    const [snapshot, library] = await Promise.all([
+    const [snapshot, macroState] = await Promise.all([
       storage.read(),
       macroStore.read(),
     ]);
@@ -141,7 +141,7 @@ export async function initializeBackupWorkspace() {
     const descriptions = await storage.readDescriptions?.(ids);
     return {
       count: ids.length,
-      text: transfer.stringify(snapshot.videos, library, descriptions),
+      text: transfer.stringify(snapshot.videos, macroState.library, descriptions),
     };
   }
 

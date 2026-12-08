@@ -1,6 +1,6 @@
 # Waypoints Alap local query core
 
-Revision **waypoints-named-regex**, derived from the pinned Alap parser and
+Revision **waypoints-inline-regex**, derived from the pinned Alap parser and
 RefinerPipeline sources in PROVENANCE.json. Copyright Daniel Smith, Apache-2.0;
 the full license is included. This is a maintained pruned derivative, not the
 complete framework. All three module hashes are checked before builds.
@@ -15,9 +15,9 @@ including unsupported stages on empty selections. There are no protocol/source
 handlers, DOM/item atoms, comma queries, settings stages, custom registries,
 host/network APIs or dynamic imports. Imports stay inside this reviewed folder.
 
-The grammar accepts core Alap named regex atoms such as `/pattern/l` and caps
-them at five per expanded expression. The trusted Waypoints caller resolves
-these atoms against its validated local registry under a time and result limit.
+The grammar accepts bounded `/pattern/field` regex atoms (inline patterns or
+saved pattern names) and caps them at five per expanded expression. The trusted
+Waypoints caller validates patterns and resolves them under time and result limits.
 
 R2 supports copied allowlisted scalar fields with trusted string/number type
 names. Stable string comparison uses a fixed English natural/case-insensitive

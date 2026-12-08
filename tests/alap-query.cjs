@@ -89,20 +89,66 @@ async function main() {
   assert.deepEqual(regexIds("/channel/"), [videos[0].id]);
   assert.deepEqual(regexIds("/channel/", { includeChannelNames: false }), []);
   assert.throws(() => regexIds(Array(6).fill("@place").join(" | ")), /at most five/);
-  assert.throws(() => regexIds("/missing/"), /unknown regex/);
-  for (const pattern of ["(a+)+", "(a|aa)*", "a+a*", "(?=a)", "(a)\\1", "(a\\\\)+", "a{129}", "a|b|c|d|e", "a".repeat(257)])
+  // Inline regexes work directly, including alternation (up to 6 branches),
+  // field codes, escaped literal slashes, and @ inside a regex literal.
+  assert.deepEqual(regexIds("/(nyc|sf)/l"), [videos[0].id, videos[1].id]);
+  assert.deepEqual(regexIds("/missing/"), []);
+  assert.deepEqual(regexIds(".interview + /(sf|nyc)/l"), [videos[1].id]);
+  assert.deepEqual(regexIds("/@civic/"), [videos[0].id]);
+  assert.deepEqual(regexIds("/(q1|q2|q3|q4|q5|nyc)/l"), [videos[0].id]);
+  const slashVideo = [
+    { id: "ovD7QlzCCoU", title: "Osaka Night Drive 🇯🇵 / 8K 60fps HDR / Relaxing Lofi Beats" },
+    { id: "abcdefgh123", title: "Elli Acula b2b ANNĒ | Techno DJ Set" },
+  ];
+  assert.deepEqual(searchVideos(slashVideo, "/8K 60fps HDR \\/ Relaxing/l").ids, [slashVideo[0].id]);
+  assert.deepEqual(searchVideos(slashVideo, "/HDR [/] Relaxing/l").ids, [slashVideo[0].id]);
+  assert.deepEqual(searchVideos(slashVideo, "/🇯🇵/l").ids, [slashVideo[0].id]);
+  assert.deepEqual(searchVideos(slashVideo, "/ANNĒ/l").ids, [slashVideo[1].id]);
+  assert.deepEqual(
+    searchVideos(slashVideo, "Osaka Night Drive 🇯🇵 / 8K 60fps HDR / Relaxing Lofi Beats").ids,
+    [slashVideo[0].id],
+  );
+  // Single-regex saved macros ({ linkItems: "/.../" }) still resolve via /name/l too.
+  assert.deepEqual(
+    searchVideos(videos, "/unified/l", { macros: { unified: { linkItems: "/^(nyc|sf) /" } } }).ids,
+    [videos[0].id, videos[1].id],
+  );
+  assert.throws(() => prepareAlapQuery("/nyc/i", macros), /case-insensitive/);
+  for (const pattern of ["(a+)+", "(a|aa)*", "a+a*", "(?=a)", "(a)\\1", "(a\\\\)+", "a{129}", "a|b|c|d|e|f|g", "a".repeat(257)]) {
     assert.throws(() => searchVideos(videos, "@bad", { macros: { bad: { pattern } } }));
+    assert.throws(() => prepareAlapQuery(`/${pattern}/`, macros));
+  }
   const many = Array.from({ length: 105 }, (_, index) => ({ id: String(index).padStart(11, "0"), title: "NYC recording" }));
   assert.equal(searchVideos(many, "/place/l", { macros: withPatterns }).ids.length, 100);
-  for (const text of ["Mr. Smith", "name@example.com", "https://example.com", "/home/downloads"])
+  for (const text of [
+    "Mr. Smith",
+    "name@example.com",
+    "https://example.com",
+    "/home/downloads",
+    "Osaka Night Drive 🇯🇵 / 8K 60fps HDR / Relaxing Lofi Beats",
+    "Osaka / 8K",
+  ])
     assert.equal(classifySearchInput(text).kind, "text");
-  for (const text of [".", "@", "(.nyc | .sf)", "@cities", "/place/l", "(/place/ | .nyc)"])
+  for (const text of [
+    ".",
+    "@",
+    "(.nyc | .sf)",
+    "@cities",
+    "/place/l",
+    "/(token|runs|acula)/",
+    "/(token|runs|acula)/l",
+    "/8K 60fps \\/ Relaxing/",
+    "(/place/ | .nyc)",
+  ])
     assert.equal(classifySearchInput(text).kind, "alap");
   const hostile = [
     ":web:https://example.com:",
     ":json:source:",
     ":time:7d:",
-    "/pattern/",
+    "/(a+)+/",
+    "/unclosed",
+    "//",
+    "/foo/z",
     ".nyc *limit:1abc*",
     "#element",
     "item_id",

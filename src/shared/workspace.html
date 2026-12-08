@@ -46,7 +46,7 @@
           <h2 id="library-heading">Video tags</h2>
           <label for="workspace-filter">Find a video</label>
           <div class="search workspace-search-box">
-            <input id="workspace-filter" type="text" placeholder="Title or channel" autocomplete="off" aria-describedby="workspace-count">
+            <input id="workspace-filter" type="text" placeholder="Title, channel, .tag, @macro, or /regex/" autocomplete="off" aria-describedby="workspace-count">
             <div class="search-actions">
               <details id="workspace-search-fields" class="search-fields">
                 <summary title="Search fields" aria-label="Search fields">
@@ -82,7 +82,7 @@
           </form>
           <section id="workspace-creator-tags" hidden aria-labelledby="workspace-creator-heading">
             <h3 id="workspace-creator-heading">Creator tags</h3>
-            <p>Read tags from this video’s open YouTube tab. Choose which to add to your draft.</p>
+            <p>Fetch creator tags from YouTube. Choose which to add to your draft.</p>
             <button id="workspace-creator-read" type="button">Get YouTube tags</button>
             <p id="workspace-creator-status" role="status"></p>
             <ul id="workspace-creator-list"></ul>
@@ -90,22 +90,56 @@
           </section>
           <p id="workspace-tag-status" role="status"></p>
         </section>
-        <section aria-labelledby="macro-heading">
-          <h2 id="macro-heading">Saved searches</h2>
+        <section aria-labelledby="macro-heading" class="workspace-macro-section">
+          <div class="workspace-section-heading">
+            <h2 id="macro-heading">Saved searches</h2>
+            <button id="workspace-macro-help-toggle" class="saved-search-help-button" type="button" aria-label="Saved search examples" title="Saved search examples" aria-expanded="false" aria-controls="workspace-macro-help-popover">?</button>
+          </div>
+          <div id="workspace-macro-help-popover" class="saved-search-help-popover" role="region" aria-label="Saved search examples" hidden>
+            <div class="saved-search-help-header">
+              <strong class="saved-search-help-intro">Saved search examples</strong>
+              <button id="workspace-macro-help-close" class="saved-search-help-close" type="button" aria-label="Close examples">×</button>
+            </div>
+            <div class="saved-search-example">
+              <h3>1. Simple phrase shortcut</h3>
+              <p class="saved-search-help-note">Save a short alias for a longer phrase. Matches titles, descriptions, tags, notes, and channels, and wraps in <code>/.../</code> automatically.</p>
+              <div class="saved-search-kv">
+                <div><strong>Name:</strong> <code>gta</code></div>
+                <div><strong>Expression:</strong> <code>grand theft auto</code> (or <code>/grand theft auto/l</code> for titles only)</div>
+                <div><strong>Use in popup:</strong> type <code>@gta</code></div>
+              </div>
+            </div>
+            <div class="saved-search-example">
+              <h3>2. Regex search</h3>
+              <p class="saved-search-help-note">Match multiple terms or patterns. Escape a literal slash as <code>\/</code>.</p>
+              <div class="saved-search-kv">
+                <div><strong>Name:</strong> <code>tokens</code></div>
+                <div><strong>Expression:</strong> <code>/(token|runs|acula)/</code></div>
+                <div><strong>Use in popup:</strong> type <code>@tokens</code> or run <code>/(token|runs|acula)/</code> directly</div>
+              </div>
+            </div>
+            <div class="saved-search-example">
+              <h3>3. Combine tags, regex, and refiners</h3>
+              <p class="saved-search-help-note">Mix tags (<code>.tag</code>), inline regex (<code>/.../</code>), other macros (<code>@name</code>), and sorting or limits.</p>
+              <div class="saved-search-kv">
+                <div><strong>Name:</strong> <code>short_ai</code></div>
+                <div><strong>Expression:</strong> <code>.ai + /(token|claude)/ *sort:duration* *limit:5*</code></div>
+                <div><strong>Use in popup:</strong> type <code>@short_ai</code></div>
+              </div>
+              <p class="saved-search-help-note">Field codes after a closing <code>/</code>: <code>l</code> title, <code>t</code> tags, <code>d</code> description, <code>n</code> notes, <code>u</code> URL, <code>a</code> all (default).</p>
+            </div>
+          </div>
           <label for="workspace-macros">Saved macro</label>
           <div class="workspace-actions">
             <select id="workspace-macros"><option value="">Choose a macro</option></select>
             <button id="workspace-macro-new" type="button">New macro</button>
           </div>
           <form id="workspace-macro-form" hidden>
-            <label for="workspace-macro-kind">Search type</label>
-            <select id="workspace-macro-kind"><option value="expression">Alap expression</option><option value="regex">Regular expression</option></select>
             <label for="workspace-macro-name">Name</label>
             <input id="workspace-macro-name" maxlength="64" autocomplete="off" spellcheck="false">
-            <label id="workspace-macro-source-label" for="workspace-macro-expression">Alap expression</label>
-            <textarea id="workspace-macro-expression" rows="4" maxlength="4096" spellcheck="false" aria-describedby="workspace-expression-help workspace-regex-help"></textarea>
-            <p id="workspace-expression-help">Try <code>.research *sort:duration* *limit:5*</code>. Add a saved regex with <code>/pattern_name/</code>.</p>
-            <p id="workspace-regex-help" hidden>Enter a pattern such as <code>^build (guide|notes)</code>. Search with <code>/pattern_name/</code> once it’s saved.</p>
+            <label id="workspace-macro-source-label" for="workspace-macro-expression">Search expression</label>
+            <textarea id="workspace-macro-expression" rows="4" maxlength="4096" spellcheck="false" aria-describedby="workspace-expression-help"></textarea>
+            <p id="workspace-expression-help">Use Alap (<code>.ai + /(token|runs)/ *limit:5*</code>) or a regex (<code>/(token|runs)/</code>). Bare regex patterns wrap automatically.</p>
             <div id="workspace-preview-source" hidden>
               <label for="workspace-preview-selection">Videos to preview with this macro</label>
               <input id="workspace-preview-selection" placeholder=".anthropic" spellcheck="false" aria-describedby="workspace-preview-help">
