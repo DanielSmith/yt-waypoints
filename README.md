@@ -11,6 +11,11 @@ Chrome, and Brave.
 
 ## Start using Waypoints
 
+Install YT Waypoints from the store for your browser:
+
+- [Chrome Web Store (Chrome & Brave) ↗](https://chromewebstore.google.com/detail/yt-waypoints/eboiofmkfkefadcbflgecmomfcdnlcil)
+- [Firefox Add-ons ↗](https://addons.mozilla.org/en-US/firefox/addon/yt-waypoints/)
+
 Open YT Waypoints from the toolbar icon or with **Command+Shift+Y** on macOS
 (**Ctrl+Shift+Y** on Windows/Linux). Exit video fullscreen before opening the
 popup.
