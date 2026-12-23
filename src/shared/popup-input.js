@@ -95,8 +95,6 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   }
 
   const tagOf = (element) => (element?.tagName || element?.tag || "").toLowerCase();
-  const helpDialog = document.getElementById("help-dialog");
-  const aboutDialog = document.getElementById("about-dialog");
 
   // Contexts consume application routing without suppressing native editing
   // unless they perform an explicit command (save/cancel/dismiss).
@@ -110,12 +108,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
       if (matches("annotationSave", e.key) && (e.ctrlKey || e.metaKey) && !e.repeat) {
         e.preventDefault();
         enqueue(markers.saveEditor);
-      } else if (
-        matches("escape", e.key) &&
-        !escapeClosesPopup &&
-        !helpDialog.open &&
-        !aboutDialog.open
-      ) {
+      } else if (matches("escape", e.key) && !escapeClosesPopup) {
         e.preventDefault();
         enqueue(markers.closeEditor);
       }

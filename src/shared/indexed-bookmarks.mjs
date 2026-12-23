@@ -24,7 +24,9 @@ export function createIndexedBookmarks({ indexedDB, local, rules, announce }) {
           records.createIndex("trashed", "life.trashedAt");
           request.result.createObjectStore("library");
         }
-        request.result.createObjectStore("descriptions");
+        if (oldVersion < 2) {
+          request.result.createObjectStore("descriptions");
+        }
       };
       opening = result(request).then((db) => {
         db.onversionchange = () => {

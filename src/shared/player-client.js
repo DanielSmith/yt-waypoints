@@ -167,7 +167,6 @@ globalThis.WAYPOINTS_CREATE_PLAYER_CLIENT = ({
 
   return Object.freeze({
     activeTab,
-    focusTab,
     videoIdOf,
     parseVideoLink,
     listVideoTabs,

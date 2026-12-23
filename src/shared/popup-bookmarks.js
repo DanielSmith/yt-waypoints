@@ -196,10 +196,6 @@ globalThis.WAYPOINTS_CREATE_POPUP_BOOKMARKS = ({
     const tab = await findVideoTab(id);
     if (!tab) return setStatus("Open this video on YouTube first.");
     const result = await inPlayer(tab.id, "playback", [operation, direction, id]);
-    if (!result)
-      return setStatus(
-        "YouTube playback controls are unavailable. Wait for the video to load and try again.",
-      );
     if (result.error) return setStatus(result.error);
     if (operation === "rate") return setStatus(`Playback speed ${result.rate}×`);
     if (videos[id]) {
@@ -221,11 +217,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_BOOKMARKS = ({
     if (!tab) return openVideo(v);
 
     const state = await inPlayer(tab.id, "toggle", [id]);
-    if (state?.error) return setStatus(state.error);
-    if (!state) {
-      setStatus("Player isn't ready in that tab yet.");
-      return;
-    }
+    if (state.error) return setStatus(state.error);
     showPlayer(state);
     if (!state.duration && v.duration && state.t > v.duration)
       return setStatus("Invalid player response: position exceeds the saved video duration.");

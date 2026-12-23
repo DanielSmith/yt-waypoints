@@ -134,19 +134,17 @@
       const local = videos[id];
       // A deliberate manual import chooses the pasted resume point. Local
       // autosave timestamps must not silently veto the user's selected source.
-      const winner = imported;
-      const other = local;
-      const result = pick(winner);
+      const result = pick(imported);
       if (Object.hasOwn(imported, "markers") || Object.hasOwn(local, "markers")) {
         result.markers = WAYPOINTS_MARKERS.merge(local.markers, imported.markers);
       }
       if (!Object.hasOwn(imported, "startNote") && Object.hasOwn(local, "startNote"))
         result.startNote = local.startNote;
       for (const field of ["channelName", "channelUrl"]) {
-        if (!result[field] && other[field]) result[field] = other[field];
+        if (!result[field] && local[field]) result[field] = local[field];
       }
-      if ((!result.title || result.title === id) && other.title) result.title = other.title;
-      if (!result.duration && other.duration) result.duration = other.duration;
+      if ((!result.title || result.title === id) && local.title) result.title = local.title;
+      if (!result.duration && local.duration) result.duration = local.duration;
       if (result.duration) result.t = Math.min(result.t, result.duration);
       if (
         fields.some((field) => JSON.stringify(result[field]) !== JSON.stringify(local[field])) ||

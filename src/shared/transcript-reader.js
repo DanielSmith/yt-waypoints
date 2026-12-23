@@ -452,7 +452,6 @@ globalThis.WAYPOINTS_READ_TRANSCRIPT = async function transcript(expectedId) {
         fail("The transcript response contains extra actions.");
       const update = action?.updateEngagementPanelAction;
       if (update?.targetId !== PANEL_ID) continue;
-      if (search) fail("The transcript response is ambiguous.");
       search = update.content?.transcriptRenderer?.content?.transcriptSearchPanelRenderer;
     }
     const selection = selectionFrom(search);
