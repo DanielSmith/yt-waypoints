@@ -1,0 +1,226 @@
+/* Copyright 2026 Daniel Smith
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Shortcut-help dialog */
+
+#help-dialog,
+#about-dialog {
+  width: 340px;
+  max-width: calc(100% - var(--dialog-viewport-clearance));
+  max-height: calc(100% - var(--dialog-viewport-clearance));
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-dialog);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  overflow-y: auto;
+}
+
+#help-dialog::backdrop,
+#about-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.video-details-actions {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+
+#video-details-tag-status {
+  color: var(--color-text-muted);
+}
+
+#video-details-tag-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#video-details-tag-fields legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+#video-details-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+#video-details-tag-list li {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+#video-details-tag-list button {
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+}
+
+#video-details-tag-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+}
+
+#video-details-panel .video-details-actions[hidden],
+#video-details-tag-status:empty {
+  display: none;
+}
+
+#video-details-fetch,
+#video-details-import-tags {
+  margin-top: 8px;
+}
+
+#video-details-description-text:empty {
+  display: none;
+}
+
+#video-details-description {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+#video-details-description summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#video-details-description-text {
+  margin: 6px 0 0;
+  max-height: 9rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.help-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#help-close {
+  padding: 4px 8px;
+}
+
+body.about-open {
+  min-height: 240px;
+}
+
+#about-version {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+}
+
+#about-description {
+  margin: 12px 0;
+}
+
+.support-footer {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-small);
+}
+
+.support-footer a {
+  color: var(--color-text-muted);
+  text-underline-offset: 2px;
+}
+
+.support-footer a:hover {
+  color: var(--color-text);
+}
+
+/* One-line shortcut summaries; native details rows open independently. */
+#help-dialog {
+  padding: 12px;
+  /* Keep the top-layer dialog fixed too, rather than sizing it to its content. */
+  height: calc(var(--popup-frame-height) - var(--dialog-viewport-clearance));
+  /* Reserve the scrollbar's width even while all explanations are collapsed. */
+  scrollbar-gutter: stable;
+}
+.shortcut {
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+.shortcut:last-child {
+  border-bottom: 0;
+}
+.shortcut[open] {
+  background: var(--color-selected);
+}
+.shortcut-explanation {
+  display: flow-root;
+  overflow: hidden;
+}
+.shortcut summary {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 10px;
+  align-items: center;
+  column-gap: 6px;
+  padding: 0.5px 0;
+  font-size: var(--text-small);
+  line-height: 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.shortcut summary::-webkit-details-marker {
+  display: none;
+}
+.shortcut summary::after {
+  content: "+";
+  color: var(--color-text-muted);
+  text-align: center;
+}
+.shortcut[open] summary::after {
+  content: "−";
+}
+.shortcut:hover {
+  background: var(--color-surface-hover);
+}
+.shortcut:focus-within {
+  background: var(--color-selected);
+  box-shadow: inset 0 0 0 1px var(--color-current-border);
+}
+.shortcut summary:focus {
+  outline: none;
+}
+#help-close:focus-visible {
+  outline: 1px solid var(--color-current-border);
+  outline-offset: 1px;
+  background: var(--color-selected);
+}
+.shortcut-key {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shortcut-name {
+  white-space: nowrap;
+}
+.shortcut p {
+  margin: 4px 0 8px;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+

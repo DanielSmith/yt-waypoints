@@ -1,0 +1,391 @@
+/* Copyright 2026 Daniel Smith
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Component layout and interaction rules. Theme colors live in themes/*.css. */
+
+* {
+  box-sizing: border-box;
+}
+
+/* Shared controls use the same theme roles in every panel and dialog. */
+
+.secondary-button,
+#help-close,
+#transcript-format-toggle,
+select {
+  padding: 6px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.secondary-button:hover,
+#help-close:hover,
+#transcript-format-toggle:hover,
+select:hover {
+  background: var(--color-surface-hover);
+}
+
+select {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.actions button:hover {
+  background: var(--color-accent-hover);
+}
+
+#settings-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+/* Popup shell and toolbar */
+
+body {
+  margin: 0;
+  width: var(--popup-width);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--font-ui);
+}
+
+html.waypoints-popup {
+  background: var(--color-surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .waypoints-popup > body {
+    animation: popup-fade-in 1s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  @keyframes popup-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* All expanded views reserve the same outer frame; content scrolls inside. */
+html.settings-open,
+body.settings-open,
+html.annotation-open,
+body.annotation-open,
+html.video-details-open,
+body.video-details-open,
+html.help-open,
+body.help-open {
+  height: var(--popup-frame-height);
+  min-height: var(--popup-frame-height);
+  max-height: var(--popup-frame-height);
+  overflow: hidden;
+}
+
+/* Settings and inline editing use the normal shell; Help keeps its own dialog. */
+body.settings-open,
+body.annotation-open,
+body.video-details-open {
+  display: flex;
+  flex-direction: column;
+}
+
+body.settings-open header,
+body.annotation-open header,
+body.video-details-open header {
+  flex: none;
+}
+
+#settings-panel,
+body.annotation-open #list,
+body.video-details-open #list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Keep the final row above the browser popup's rounded bottom corners. */
+body:has(#list:not([hidden])) {
+  padding-bottom: var(--popup-bottom-clearance);
+}
+
+header {
+  position: relative;
+  z-index: 20;
+  padding: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 8px;
+}
+
+.actions button {
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-toolbar);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actions.settings-open {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.actions #help-toggle,
+.actions #about-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.actions #help-toggle {
+  font-size: 18px;
+}
+
+.actions #help-toggle:hover,
+.actions #about-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+#about-toggle img {
+  display: block;
+}
+
+.search {
+  position: relative;
+  min-width: 0;
+}
+
+#search {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 8px 28px 8px 9px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-toolbar);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+#search::placeholder {
+  color: var(--color-text-muted);
+}
+
+.search:has(#search-fields:not([hidden])) #search {
+  padding-right: 34px;
+}
+
+.search:has(#search-fields:not([hidden])):has(#clear-search:not([hidden])) #search {
+  padding-right: 58px;
+}
+
+.search-actions {
+  position: absolute;
+  right: 4px;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#clear-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+#clear-search[hidden],
+.search-fields[hidden] {
+  display: none;
+}
+
+#clear-search:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.search-fields {
+  position: relative;
+  margin: 0;
+  font-size: var(--text-secondary);
+}
+
+.search-fields summary {
+  position: relative;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.search-fields summary::-webkit-details-marker {
+  display: none;
+}
+
+.search-fields summary:hover,
+.search-fields[open] summary {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.search-fields[data-active="true"] summary {
+  color: var(--color-accent);
+}
+
+.search-fields[data-active="true"] summary::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.search-fields-icon {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: url("../icons/filters.svg") center / contain no-repeat;
+  mask: url("../icons/filters.svg") center / contain no-repeat;
+}
+
+.search-fields .search-field-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 152px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  box-shadow: 0 8px 20px var(--color-backdrop);
+}
+
+.search-field-heading {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.search-field-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-height: 24px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.search-field-options input {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#search-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: var(--text-secondary);
+}
+
+#search-details[hidden] {
+  display: none;
+}
+
+#search-feedback {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#restore-bookmark {
+  background: var(--color-positive);
+  color: var(--color-on-positive);
+}
+
+#restore-bookmark:hover {
+  background: var(--color-positive-hover);
+}
+
+#settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+#settings-toggle[aria-expanded="true"] .settings-icon {
+  display: none;
+}
+
+.settings-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background-color: var(--color-text);
+  -webkit-mask: url("../icons/settings.svg") center / contain no-repeat;
+  mask: url("../icons/settings.svg") center / contain no-repeat;
+}
+
+button:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: wait;
+}
+
+[hidden] {
+  display: none !important;
+}
+

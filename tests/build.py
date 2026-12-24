@@ -84,8 +84,8 @@ for browser in ('firefox', 'chrome'):
     assert '<svg' not in popup.lower(), 'UI SVGs must remain external assets'
     assert (package / 'icons/settings.svg').read_bytes() == (shared / 'icons/settings.svg').read_bytes()
     assert (package / 'icons/filters.svg').read_bytes() == (shared / 'icons/filters.svg').read_bytes()
-    assert 'icons/settings.svg' in (package / 'popup.css').read_text()
-    assert 'icons/filters.svg' in (package / 'popup.css').read_text()
+    assert 'icons/settings.svg' in (package / 'styles/popup-shell.css').read_text()
+    assert 'icons/filters.svg' in (package / 'styles/popup-shell.css').read_text()
     scripts = re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', popup)
     assert len(scripts) == 2 and scripts[0] == '/theme.js'
     assert 'type="module"' in popup

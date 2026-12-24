@@ -1,0 +1,256 @@
+/* Copyright 2026 Daniel Smith
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Bookmark list and playback sliders */
+
+.main:focus {
+  outline: none;
+}
+
+li:has(.main:focus-within) {
+  background: var(--color-selected);
+}
+
+#list > li:not(.empty):has(.main:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--color-current-border);
+}
+
+#list > li.trash-row:has(.main:focus-within) {
+  box-shadow: inset 0 0 0 1px var(--color-trash-border);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: var(--panel-height);
+  overflow-y: auto;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+li:hover {
+  background: var(--color-surface-hover);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.thumbnail {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--color-track);
+}
+
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.channel-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-title,
+.annotation-excerpt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.channel-name:has(.channel-annotation) .channel-title {
+  max-width: 60%;
+  flex-shrink: 0;
+}
+.channel-annotation {
+  display: flex;
+  min-width: 0;
+}
+.channel-annotation::before {
+  content: "(";
+}
+.channel-annotation::after {
+  content: ")";
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.bar {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.bar::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--progress),
+    var(--color-track) var(--progress)
+  );
+}
+
+.bar::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+}
+
+.bar::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-track);
+}
+
+.bar::-moz-range-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.bar::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+}
+
+.bar:hover::-webkit-slider-thumb,
+.bar:focus::-webkit-slider-thumb,
+.bar:active::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.bar:hover::-moz-range-thumb,
+.bar:focus::-moz-range-thumb,
+.bar:active::-moz-range-thumb {
+  opacity: 1;
+}
+
+.del {
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 6px;
+  border-radius: var(--radius-control);
+}
+
+.del:hover {
+  color: var(--color-accent);
+  background: var(--color-border);
+}
+
+.del,
+.video-details-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video-details-toggle {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.video-details-toggle span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 600 11px/1 system-ui;
+}
+
+#list > li:is(:hover, :focus-within) :is(.del, .video-details-toggle),
+.video-details-toggle[aria-expanded="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.video-details-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+}
+
+.empty {
+  padding: 16px 10px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Offscreen clipboard fallback */
+
+.clipboard-copy-buffer {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+

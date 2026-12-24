@@ -1,0 +1,186 @@
+/* Copyright 2026 Daniel Smith
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Settings and preferences */
+
+body.settings-open header {
+  max-height: 140px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+#settings-panel {
+  --settings-focus-clearance: 4px;
+  padding: 8px 10px var(--popup-bottom-clearance);
+  scroll-padding-block: var(--settings-focus-clearance);
+}
+
+.settings-intro {
+  margin: 0 8px 10px;
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+}
+
+.settings-group {
+  padding-inline: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-group:last-child {
+  border-bottom: 0;
+}
+
+.settings-group > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10px;
+  gap: 3px 6px;
+  padding: 9px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.settings-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-group > summary::after {
+  content: "+";
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.settings-group[open] > summary::after {
+  content: "−";
+}
+
+.settings-group-title {
+  font-weight: 600;
+}
+
+.settings-group-state {
+  grid-column: 1;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.settings-group[open],
+.settings-group:focus-within {
+  background: var(--color-selected);
+}
+
+.settings-group > summary:hover {
+  background: var(--color-surface-hover);
+}
+
+.settings-group:focus-within {
+  /* Paint above the content and divider, keeping all four edges visible. */
+  outline: 1px solid var(--color-current-border);
+  outline-offset: -1px;
+  border-bottom-color: var(--color-current-border);
+}
+
+.settings-group > summary:focus {
+  outline: none;
+}
+
+.settings-group-content {
+  display: flow-root;
+  /* Keep controls aligned with summaries, but let their outward focus rings
+     fit inside the clipped disclosure used by the height animation. */
+  margin-inline: calc(-1 * var(--settings-focus-clearance));
+  padding: var(--settings-focus-clearance);
+  overflow: hidden;
+}
+
+#settings-panel :is(input, select, button, a) {
+  scroll-margin-block: var(--settings-focus-clearance);
+}
+
+.settings-group-content > :first-child {
+  margin-top: 4px;
+}
+
+.settings-group-content > :last-child {
+  margin-bottom: 14px;
+}
+
+#shortcut-help {
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.setting {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.setting:last-child {
+  margin-bottom: 0;
+}
+
+.setting-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.settings-search-fields[hidden] {
+  display: none;
+}
+
+.settings-search-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.setting-subcheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.setting-subcheck input {
+  margin: 0;
+}
+
+.setting p {
+  margin: 5px 0 8px;
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 8px 0 0;
+  accent-color: var(--color-accent);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-checkbox);
+}
+
+output {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+

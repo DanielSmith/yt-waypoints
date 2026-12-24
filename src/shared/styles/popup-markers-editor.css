@@ -1,0 +1,102 @@
+/* Copyright 2026 Daniel Smith
+ * SPDX-License-Identifier: Apache-2.0
+ */
+/* Marker lines overlay the existing 14px scrubber without adding row height.
+   Pointer events belong to the slider; marker navigation is keyboard driven. */
+.timeline {
+  position: relative;
+}
+.marker-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.marker-line {
+  position: absolute;
+  left: var(--marker-position);
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--color-marker-user);
+}
+.marker-line.marker-chapter {
+  background: var(--color-marker-chapter);
+}
+.annotation-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+#annotation-target {
+  color: var(--color-text-muted);
+  font-size: var(--text-secondary);
+}
+.annotation-heading-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+body.annotation-open #list,
+body.video-details-open #list {
+  max-height: none;
+}
+#list > li:has(#annotation-editor:not([hidden])),
+#list > li:has(#video-details-panel:not([hidden])) {
+  flex-wrap: wrap;
+  background: var(--color-selected);
+  outline: 1px solid var(--color-current-border);
+  outline-offset: -1px;
+  border-bottom-color: var(--color-current-border);
+}
+#annotation-editor,
+#video-details-panel {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.annotation-content,
+.video-details-content {
+  display: flow-root;
+  padding: 10px var(--annotation-control-clearance) var(--annotation-control-clearance);
+  border-top: 1px solid var(--color-border);
+}
+#annotation-text {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  height: var(--annotation-input-height);
+  min-height: var(--annotation-input-min-height);
+  max-height: var(--annotation-input-max, var(--annotation-input-max-height));
+  padding: 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+#annotation-text:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+#annotation-error {
+  color: var(--color-danger);
+  margin: 6px 0;
+}
+
+/* Status and shortcut hint */
+
+#status {
+  margin-top: 6px;
+  color: var(--color-text);
+  min-height: 1em;
+  font-size: var(--text-secondary);
+}
+
+#hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  white-space: pre-line;
+}
+
