@@ -1,13 +1,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
-const { readModule } = require("./runtime.cjs");
-const metadataSource = readModule("popup-shortcuts.js");
-function factoryFromSource(source) {
-  return vm.runInNewContext(metadataSource + "\n" + source + "\nWAYPOINTS_CREATE_POPUP_INPUT");
-}
-const currentFactory = factoryFromSource(readModule("popup-input.js"));
+const { SHORTCUTS } = require("../src/shared/popup/popup-shortcuts.js");
+const { createPopupInput } = require("../src/shared/popup/popup-input.js");
+const currentFactory = createPopupInput;
 const ID = "aaaaaaaaaaa";
 
 function createRoutingFixture(profile = {}, factory = currentFactory) {
@@ -278,7 +274,7 @@ function createRoutingFixture(profile = {}, factory = currentFactory) {
 }
 
 async function run() {
-  const shortcuts = vm.runInNewContext(metadataSource + "\nWAYPOINTS_SHORTCUTS");
+  const shortcuts = SHORTCUTS;
   assert.ok(Object.isFrozen(shortcuts) && Object.isFrozen(shortcuts.definitions));
   for (const definition of Object.values(shortcuts.definitions))
     assert.ok(Object.isFrozen(definition) && Object.isFrozen(definition.keys));
@@ -400,7 +396,7 @@ async function run() {
     "PASS: paste stays independent of command routing and preserves modal/editor, text, JSON and sanitized-link paths",
   );
 }
-module.exports = { createRoutingFixture, factoryFromSource };
+module.exports = { createRoutingFixture };
 if (require.main === module)
   run().catch((error) => {
     console.error(error);

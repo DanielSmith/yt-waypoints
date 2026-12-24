@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import "../popup/popup-list.js";
+import { createPopupList } from "../popup/popup-list.js";
 
 const noop = () => {};
 const current = {
@@ -40,7 +40,7 @@ export function bindThemePopupPreview(frame, template, hostDocument, paintPalett
     const preview = frame.contentDocument;
     const list = preview?.getElementById("list");
     if (!list) return;
-    globalThis.WAYPOINTS_CREATE_POPUP_LIST({
+    createPopupList({
       document: preview,
       listEl: list,
       searchEl: preview.getElementById("search"),

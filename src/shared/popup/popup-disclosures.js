@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // One motion contract for Help, Settings and the inline bookmark panels.
-globalThis.WAYPOINTS_ANIMATE_HEIGHT = (content, from, to) => {
+export const animateHeight = (content, from, to) => {
   const DISCLOSURE_DURATION_MS = 500;
   const DISCLOSURE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
   if (
@@ -18,7 +18,7 @@ globalThis.WAYPOINTS_ANIMATE_HEIGHT = (content, from, to) => {
 };
 
 // Reversible, reduced-motion-aware disclosures shared by Help and Settings.
-globalThis.WAYPOINTS_CREATE_DISCLOSURES = (contentSelector) => {
+export const createDisclosures = (contentSelector) => {
   const motions = new Map();
 
   function settle() {
@@ -40,7 +40,7 @@ globalThis.WAYPOINTS_CREATE_DISCLOSURES = (contentSelector) => {
     motions.delete(row);
     row.open = true;
     const to = open ? content.scrollHeight : 0;
-    const animation = WAYPOINTS_ANIMATE_HEIGHT(content, from, to);
+    const animation = animateHeight(content, from, to);
     if (!animation) {
       row.open = open;
       return;

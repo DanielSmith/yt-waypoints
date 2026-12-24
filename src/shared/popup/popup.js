@@ -17,8 +17,19 @@ import { bindSearchFields, createDescriptionSearch } from "../alap/search-fields
 import { openWorkspace } from "../workspace/workspace-navigation.mjs";
 import { createVideoDetails } from "./popup-video-details.mjs";
 import { readYouTubeDescription } from "../youtube/video-description.mjs";
+import { SHORTCUTS } from "./popup-shortcuts.js";
+import { createPopupSettings } from "./popup-settings.js";
+import { createFileSave } from "./popup-file-save.js";
+import { createPopupExports } from "./popup-exports.js";
+import { createPopupDialogs } from "./popup-dialogs.js";
+import { createPopupBookmarks } from "./popup-bookmarks.js";
+import { createAnnotationEditor } from "./popup-annotation-editor.js";
+import { createPopupMarkers } from "./popup-markers.js";
+import { createPopupList } from "./popup-list.js";
+import { createPopupInput } from "./popup-input.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
+const theme = globalThis.WAYPOINTS_THEME;
 globalThis.WAYPOINTS_STORAGE = connectBookmarkStorage();
 const backupTransfer = createAlapTransfer(TRANSFER);
 const macroStore = createMacroStore(api);
@@ -45,7 +56,7 @@ function chooseMacroConflicts(names) {
 }
 
 const fmt = TIME_FORMAT.displayTimestamp;
-const shortcuts = WAYPOINTS_SHORTCUTS;
+const shortcuts = SHORTCUTS;
 const WATCH_RE = /^https:\/\/(www\.|m\.)?youtube\.com\/watch\?/;
 const CHAPTER_REFRESH_INTERVAL_MS = 5000;
 const TRASH_CLEANUP_INTERVAL_MS = 60000;
@@ -112,11 +123,11 @@ settingsToggle.setAttribute("aria-keyshortcuts", shortcuts.definitions.settings.
 const settingsPanel = document.getElementById("settings-panel");
 const emptyTrashEl = document.getElementById("empty-trash");
 let settings;
-const settingsController = WAYPOINTS_CREATE_POPUP_SETTINGS({
+const settingsController = createPopupSettings({
   document,
   api,
   storage: WAYPOINTS_STORAGE,
-  theme: WAYPOINTS_THEME,
+  theme,
   formats: TRANSCRIPT,
   enqueue,
   getSettings: () => settings,
@@ -136,7 +147,7 @@ let onVideo = false;
 let currentId = null;
 let settingsOpen = false;
 
-const fileSaveController = WAYPOINTS_CREATE_FILE_SAVE({
+const fileSaveController = createFileSave({
   document,
   listEl,
   headerControl,
@@ -148,7 +159,7 @@ const fileSaveController = WAYPOINTS_CREATE_FILE_SAVE({
   },
 });
 
-const exportsController = WAYPOINTS_CREATE_POPUP_EXPORTS({
+const exportsController = createPopupExports({
   document,
   formats: TRANSCRIPT,
   transfer: backupTransfer,
@@ -190,7 +201,7 @@ function setSettingsOpen(open) {
   if (opening) settingsController.focusFirstGroup();
 }
 // Factories expose methods first; init() binds controls after all wiring exists.
-const dialogs = WAYPOINTS_CREATE_POPUP_DIALOGS({
+const dialogs = createPopupDialogs({
   document,
   getSettings: () => settings,
   escapeClosesPopup: WAYPOINTS_ESCAPE_CLOSES_POPUP,
@@ -201,7 +212,7 @@ const dialogs = WAYPOINTS_CREATE_POPUP_DIALOGS({
 });
 const { updateHint, closeHelp, closeAbout } = dialogs;
 
-const bookmarks = WAYPOINTS_CREATE_POPUP_BOOKMARKS({
+const bookmarks = createPopupBookmarks({
   storage: WAYPOINTS_STORAGE,
   storeBackup: (incoming) =>
     importAlapBackup(incoming, {
@@ -239,7 +250,7 @@ const bookmarks = WAYPOINTS_CREATE_POPUP_BOOKMARKS({
 });
 const { bookmarkCurrent, refreshCurrentChannel, restoreBookmark, emptyTrash } = bookmarks;
 
-const annotationEditor = WAYPOINTS_CREATE_ANNOTATION_EDITOR({
+const annotationEditor = createAnnotationEditor({
   document,
   enqueue,
   maxNoteCharacters: MARKERS.MAX_NOTE_CHARACTERS,
@@ -250,7 +261,7 @@ const annotationEditor = WAYPOINTS_CREATE_ANNOTATION_EDITOR({
   },
   onSaved: () => setStatus("Annotation saved."),
 });
-const markers = WAYPOINTS_CREATE_POPUP_MARKERS({
+const markers = createPopupMarkers({
   document,
   storage: WAYPOINTS_STORAGE,
   data: MARKERS,
@@ -275,7 +286,7 @@ const videoDetails = createVideoDetails({
   setStatus,
 });
 
-const listController = WAYPOINTS_CREATE_POPUP_LIST({
+const listController = createPopupList({
   document,
   listEl,
   searchEl,
@@ -327,7 +338,7 @@ const listController = WAYPOINTS_CREATE_POPUP_LIST({
 });
 const { renderList } = listController;
 
-const inputController = WAYPOINTS_CREATE_POPUP_INPUT({
+const inputController = createPopupInput({
   document,
   transfer: backupTransfer,
   isImportDialogOpen: () => document.getElementById("macro-import-dialog")?.open,
@@ -451,7 +462,7 @@ async function init() {
   const [{ settings: saved }, tab] = await Promise.all([
     api.storage.local.get("settings"),
     activeTab(),
-    WAYPOINTS_THEME.ready,
+    theme.ready,
   ]);
   settings = normalizeSettings(saved);
   onVideo = WATCH_RE.test(tab?.url || "") && Boolean(videoIdOf(tab.url));
@@ -527,8 +538,8 @@ async function refreshOpenChapters() {
 inputController.installKeyboard();
 
 // Refresh live when bookmarks or preferences change.
-WAYPOINTS_THEME.subscribe?.((theme) => {
-  settings = normalizeSettings({ ...settings, theme });
+theme.subscribe?.((nextTheme) => {
+  settings = normalizeSettings({ ...settings, theme: nextTheme });
   updateSettingsUI();
 });
 api.storage.onChanged.addListener((changes, area) => {

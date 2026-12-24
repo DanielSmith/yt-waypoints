@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Settings normalization, field-intent capture, persistence, and control binding.
 import { SETTINGS_POLICY } from "../storage/settings-policy.js";
+import { navigateSummaries } from "./popup-dom.js";
+import { createDisclosures } from "./popup-disclosures.js";
 
-globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
+export const createPopupSettings = ({
   document,
   api,
   storage,
@@ -17,7 +19,6 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
   setStatus,
   closeFormatMenu,
 }) => {
-  const { navigateSummaries } = WAYPOINTS_POPUP_DOM;
   const policy = SETTINGS_POLICY;
   const { defaults, numeric } = policy;
   let thumbnailChangePending = false;
@@ -27,7 +28,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
   let showingExpanded = false;
   const groups = [...settingsPanel.querySelectorAll(".settings-group")];
   const headings = groups.map((group) => group.querySelector("summary"));
-  const disclosures = WAYPOINTS_CREATE_DISCLOSURES(".settings-group-content");
+  const disclosures = createDisclosures(".settings-group-content");
 
   function resetGroups() {
     disclosures.settle();

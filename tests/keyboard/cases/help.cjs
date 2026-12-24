@@ -12,7 +12,7 @@ module.exports = async function helpCases({ cases, check, press, flush, original
   check(
     shortcutLabels.length === 24 &&
       shortcutLabels.every(
-        (label) => label.textContent === WAYPOINTS_SHORTCUTS.label(label.dataset.shortcutLabel),
+        (label) => label.textContent === shortcuts.label(label.dataset.shortcutLabel),
       ),
     "Help labels do not match the shared shortcut metadata",
   );

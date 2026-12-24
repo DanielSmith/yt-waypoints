@@ -1,16 +1,16 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 import { downloadFile } from "./file-download.mjs";
+import { restoreFocus, bindDialogDismissal } from "./popup-dom.js";
 // Optional save UI owns only transient copied output, focus and download resources.
 // Export orchestration decides whether to offer a file after a successful copy.
-globalThis.WAYPOINTS_CREATE_FILE_SAVE = ({
+export const createFileSave = ({
   document,
   listEl,
   headerControl,
   setStatus,
   beforeOpen,
 }) => {
-  const { restoreFocus, bindDialogDismissal } = WAYPOINTS_POPUP_DOM;
   const fileSaveDialog = document.getElementById("file-save-dialog");
   const fileNameFields = document.getElementById("file-name-fields");
   const fileSaveName = document.getElementById("file-save-name");

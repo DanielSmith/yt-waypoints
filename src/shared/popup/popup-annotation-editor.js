@@ -1,8 +1,10 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { animateHeight } from "./popup-disclosures.js";
+
 // The one on-demand annotation form. Domain snapshots stay in its bound save
 // operation; the UI receives only immutable identity, original note and lifetime.
-globalThis.WAYPOINTS_CREATE_ANNOTATION_EDITOR = ({
+export const createAnnotationEditor = ({
   document,
   enqueue,
   maxNoteCharacters,
@@ -68,7 +70,7 @@ globalThis.WAYPOINTS_CREATE_ANNOTATION_EDITOR = ({
       editorObserver.observe(contentEl);
     }
     const height = typeof editorEl.animate === "function" ? editorEl.scrollHeight : 0;
-    const animation = WAYPOINTS_ANIMATE_HEIGHT(editorEl, 0, height);
+    const animation = animateHeight(editorEl, 0, height);
     editorMotion = animation;
     if (animation) {
       animation.finished.then(
@@ -112,7 +114,7 @@ globalThis.WAYPOINTS_CREATE_ANNOTATION_EDITOR = ({
     const from =
       typeof editorEl.animate === "function" ? editorEl.getBoundingClientRect().height : 0;
     editorMotion?.cancel();
-    const animation = WAYPOINTS_ANIMATE_HEIGHT(editorEl, from, 0);
+    const animation = animateHeight(editorEl, from, 0);
     editorMotion = animation;
     closingEditor = (async () => {
       if (animation) await animation.finished.catch(() => {});

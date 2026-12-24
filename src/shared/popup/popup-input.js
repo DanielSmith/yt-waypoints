@@ -1,7 +1,9 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { SHORTCUTS } from "./popup-shortcuts.js";
+
 // Input routing preserves modal guards, native editing, and slider key ownership.
-globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
+export const createPopupInput = ({
   document,
   transfer,
   isImportDialogOpen = () => false,
@@ -32,7 +34,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_INPUT = ({
   setStatus,
   closePopup,
 }) => {
-  const shortcuts = WAYPOINTS_SHORTCUTS;
+  const shortcuts = SHORTCUTS;
   const { matches, definitions } = shortcuts;
   let helpEscapeHeld = false;
   const { parseVideoLink, linkFor, navigateVideo } = player;

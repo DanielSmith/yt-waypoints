@@ -1,22 +1,18 @@
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const { readModule } = require("./runtime.cjs");
+const { POPUP_DOM } = require("../src/shared/popup/popup-dom.js");
 const { TIME_FORMAT } = require("../src/shared/youtube/display-time.js");
 const { TRANSCRIPT } = require("../src/shared/youtube/transcript.js");
 const escapedIds = [];
-const context = vm.createContext({
-  CSS: {
-    escape(value) {
-      escapedIds.push(value);
-      return "escaped-row";
-    },
+globalThis.CSS = {
+  escape(value) {
+    escapedIds.push(value);
+    return "escaped-row";
   },
-});
-vm.runInContext(readModule("popup-dom.js"), context);
+};
 const displayTimestamp = TIME_FORMAT.displayTimestamp;
-const { navigateSummaries, restoreFocus, bindDialogDismissal } = context.WAYPOINTS_POPUP_DOM;
+const { navigateSummaries, restoreFocus, bindDialogDismissal } = POPUP_DOM;
 assert.ok(Object.isFrozen(TIME_FORMAT));
-assert.ok(Object.isFrozen(context.WAYPOINTS_POPUP_DOM));
+assert.ok(Object.isFrozen(POPUP_DOM));
 
 for (const [seconds, expected] of [
   [0, "0:00"],

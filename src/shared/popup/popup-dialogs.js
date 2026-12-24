@@ -1,7 +1,11 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { navigateSummaries, restoreFocus, bindDialogDismissal } from "./popup-dom.js";
+import { SHORTCUTS } from "./popup-shortcuts.js";
+import { createDisclosures } from "./popup-disclosures.js";
+
 // Help and About lifecycle, including return to a surviving row/control.
-globalThis.WAYPOINTS_CREATE_POPUP_DIALOGS = ({
+export const createPopupDialogs = ({
   document,
   getSettings,
   escapeClosesPopup,
@@ -10,18 +14,17 @@ globalThis.WAYPOINTS_CREATE_POPUP_DIALOGS = ({
   listEl,
   headerControl,
 }) => {
-  const { navigateSummaries, restoreFocus, bindDialogDismissal } = WAYPOINTS_POPUP_DOM;
   const helpDialog = document.getElementById("help-dialog");
   const helpToggle = document.getElementById("help-toggle");
-  helpToggle.setAttribute("title", `Help (${WAYPOINTS_SHORTCUTS.label("help")})`);
+  helpToggle.setAttribute("title", `Help (${SHORTCUTS.label("help")})`);
   for (const label of helpDialog.querySelectorAll("[data-shortcut-label]"))
-    label.textContent = WAYPOINTS_SHORTCUTS.label(label.dataset.shortcutLabel);
+    label.textContent = SHORTCUTS.label(label.dataset.shortcutLabel);
   const helpClose = document.getElementById("help-close");
   const aboutDialog = document.getElementById("about-dialog");
   const aboutToggle = document.getElementById("about-toggle");
   let helpPreviousFocus = null;
   let helpPreviousRowId = null;
-  const explanations = WAYPOINTS_CREATE_DISCLOSURES(".shortcut-explanation");
+  const explanations = createDisclosures(".shortcut-explanation");
   const helpRows = [...helpDialog.querySelectorAll(".shortcut")];
   const helpHeadings = helpRows.map((row) => row.querySelector("summary"));
 

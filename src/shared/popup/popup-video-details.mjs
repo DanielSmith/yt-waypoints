@@ -3,6 +3,8 @@
 import { createTagFields } from "../alap/alap-tag-fields.mjs";
 import { normalizeVideoTags } from "../alap/alap-data.mjs";
 import { descriptionTags, fetchYouTubeDescription, normalizeDescription } from "../youtube/video-description.mjs";
+import { animateHeight } from "./popup-disclosures.js";
+import { restoreFocus } from "./popup-dom.js";
 
 export function createVideoDetails({ document, storage, player, listEl, headerControl, getVideos, isExpanded, canOpen, refreshList, setStatus, fetchDescription = fetchYouTubeDescription }) {
   const $ = (id) => document.getElementById("video-details-" + id);
@@ -68,7 +70,7 @@ export function createVideoDetails({ document, storage, player, listEl, headerCo
     const panel = $("panel");
     const height = panel.getBoundingClientRect?.().height ?? 0;
     motion?.cancel();
-    const animation = WAYPOINTS_ANIMATE_HEIGHT(panel, height, 0);
+    const animation = animateHeight(panel, height, 0);
     closing = Promise.resolve(animation?.finished).catch(() => {}).then(() => {
       observer?.disconnect();
       observer = undefined;
@@ -80,7 +82,7 @@ export function createVideoDetails({ document, storage, player, listEl, headerCo
       current = undefined;
       for (const node of [document.body, document.documentElement]) node.classList.remove("video-details-open");
       refreshList();
-      WAYPOINTS_POPUP_DOM.restoreFocus({ rowId: id, listEl, fallback: headerControl });
+      restoreFocus({ rowId: id, listEl, fallback: headerControl });
     }).finally(() => { closing = undefined; });
     return closing;
   }
@@ -217,7 +219,7 @@ export function createVideoDetails({ document, storage, player, listEl, headerCo
     button.setAttribute("aria-expanded", "true");
     panel.hidden = false;
     for (const node of [document.body, document.documentElement]) node.classList.add("video-details-open");
-    motion = WAYPOINTS_ANIMATE_HEIGHT(panel, 0, panel.scrollHeight);
+    motion = animateHeight(panel, 0, panel.scrollHeight);
     const animation = motion;
     if (animation) void animation.finished.then(() => {
       if (motion !== animation) return;
