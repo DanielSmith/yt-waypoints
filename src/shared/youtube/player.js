@@ -2,9 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Named, self-contained functions: executeScript serializes each into the page.
 // The popup uses these operations to read or control the YouTube player.
-globalThis.WAYPOINTS_PLAYER_ACTIONS = {
-  bookmark: globalThis.WAYPOINTS_READ_METADATA,
-  chapters: globalThis.WAYPOINTS_READ_CHAPTERS,
+import { readYouTubeMetadata } from "./metadata.js";
+import { readChapters } from "./chapter-reader.js";
+import { readTranscript } from "./transcript-reader.js";
+
+export const PLAYER_ACTIONS = {
+  bookmark: readYouTubeMetadata,
+  chapters: readChapters,
   position: (expectedId) => {
     const id = new URLSearchParams(location.search).get("v");
     if (id !== expectedId)
@@ -242,5 +246,5 @@ globalThis.WAYPOINTS_PLAYER_ACTIONS = {
     }
   },
   // The separate reader remains self-contained when executeScript serializes it.
-  transcript: globalThis.WAYPOINTS_READ_TRANSCRIPT,
+  transcript: readTranscript,
 };

@@ -13,17 +13,15 @@ function resolveShared(name) {
 }
 function readModule(name) {
   let source = fs.readFileSync(resolveShared(name), "utf8");
-  if (name === "player-results.js") {
-    source = source.replace(
-      'import { isVideoId as isId, normalizeChannelUrl } from "./youtube-values.js";',
-      "const { isVideoId: isId, normalizeChannelUrl } = WAYPOINTS_YOUTUBE_VALUES;",
-    );
-  }
   if (name === "content.js") {
     source = source
       .replace('import { createBookmarkStorage } from "../storage/storage.js";', "")
+      .replace('import { PLAYER_RESULTS } from "./player-results.js";', "")
+      .replace('import { readYouTubeMetadata } from "./metadata.js";', "")
       .replace("export function startAutosave(", "function startAutosave(")
-      .replace("storage = createBookmarkStorage(),", "storage = WAYPOINTS_STORAGE,");
+      .replace("storage = createBookmarkStorage(),", "storage = WAYPOINTS_STORAGE,")
+      .replace("playerResults = PLAYER_RESULTS,", "playerResults = WAYPOINTS_PLAYER_RESULTS,")
+      .replace("readMetadata = readYouTubeMetadata,", "readMetadata = WAYPOINTS_READ_METADATA,");
     source += "\nstartAutosave();";
   }
   return source;

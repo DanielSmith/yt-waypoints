@@ -1,13 +1,15 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 import { createBookmarkStorage } from "../storage/storage.js";
+import { PLAYER_RESULTS } from "./player-results.js";
+import { readYouTubeMetadata } from "./metadata.js";
 
 export function startAutosave(
   context,
   storage = createBookmarkStorage(),
   {
-    playerResults = globalThis.WAYPOINTS_PLAYER_RESULTS,
-    readMetadata = (id) => globalThis.WAYPOINTS_READ_METADATA(id),
+    playerResults = PLAYER_RESULTS,
+    readMetadata = readYouTubeMetadata,
   } = {},
 ) {
   let active = true;

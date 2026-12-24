@@ -5,6 +5,9 @@ const fs = require("node:fs"),
 const flavor = process.argv[2] || "firefox";
 const { readModule: read } = require("./runtime.cjs");
 const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
+const { readYouTubeMetadata: readMetadata } = require("../src/shared/youtube/metadata.js");
+const { PLAYER_ACTIONS } = require("../src/shared/youtube/player.js");
+const { PLAYER_RESULTS } = require("../src/shared/youtube/player-results.js");
 const storageDecoder = createBookmarkStorage();
 function fixture(
   overrides = {},
@@ -128,11 +131,12 @@ function fixture(
     ),
     context,
   );
-  vm.runInContext(read("player.js"), context);
   return {
     context,
+    globals,
     state,
     video,
+    api,
     get data() {
       return {
         ...data,
@@ -152,17 +156,19 @@ function fixture(
       });
     },
     writes: () => writes,
-    info: () => JSON.parse(vm.runInContext("JSON.stringify(WAYPOINTS_READ_METADATA())", context)),
+    info: () =>
+      JSON.parse(
+        JSON.stringify(
+          vm.runInNewContext("(" + readMetadata.toString() + ")()", globals),
+        ),
+      ),
     async save() {
       await vm.runInContext("autosave()", context);
     },
     serialized() {
       return JSON.parse(
         JSON.stringify(
-          vm.runInNewContext(
-            "(" + vm.runInContext("WAYPOINTS_READ_METADATA.toString()", context) + ")()",
-            globals,
-          ),
+          vm.runInNewContext("(" + readMetadata.toString() + ")()", globals),
         ),
       );
     },
@@ -177,15 +183,13 @@ function fixture(
   assert.equal(info.t, 80);
   assert.equal(info.duration, 1000);
   assert.deepEqual(normal.serialized(), info, "injected bookmark function is self-contained");
-  assert.equal(
-    vm.runInContext(
-      "WAYPOINTS_PLAYER_ACTIONS.bookmark === WAYPOINTS_READ_METADATA",
-      normal.context,
-    ),
-    true,
-  );
+  assert.equal(PLAYER_ACTIONS.bookmark === readMetadata, true);
   const seek = fixture();
-  const absolute = vm.runInContext("WAYPOINTS_PLAYER_ACTIONS.seekTo", seek.context);
+  const absolute = (...args) =>
+    vm.runInNewContext("(" + PLAYER_ACTIONS.seekTo.toString() + ")(...args)", {
+      ...seek.globals,
+      args,
+    });
   assert.equal(absolute(600, "aaaaaaaaaaa").t, 600);
   assert.equal(seek.video.currentTime, 600);
   assert.equal(absolute(-100, "aaaaaaaaaaa").t, 0);
@@ -303,8 +307,21 @@ function fixture(
     },
   ]) {
     const bad = fixture();
-    bad.context.WAYPOINTS_READ_METADATA = () => metadata;
-    await bad.save();
+    const badContext = vm.createContext({
+      ...bad.globals,
+      browser: bad.api,
+      WAYPOINTS_STORAGE: createBookmarkStorage(bad.api),
+      WAYPOINTS_PLAYER_RESULTS: PLAYER_RESULTS,
+      WAYPOINTS_READ_METADATA: () => metadata,
+      window: {
+        addEventListener(type, callback) {
+          if (type === "pagehide") badContext.autosave = callback;
+        },
+      },
+      setInterval() {},
+    });
+    vm.runInContext(read("content.js"), badContext);
+    await vm.runInContext("autosave()", badContext);
     assert.equal(bad.writes(), 0);
     assert.equal(bad.data.videos.aaaaaaaaaaa.t, 20);
   }

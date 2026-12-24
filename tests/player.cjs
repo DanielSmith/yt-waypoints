@@ -1,12 +1,7 @@
-const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const path = require("node:path");
+const { PLAYER_ACTIONS: actions } = require("../src/shared/youtube/player.js");
 const flavor = process.argv[2] || "firefox";
-const source = require("./runtime.cjs").readModule("player.js");
-const actions = vm.runInNewContext(source + "\nWAYPOINTS_PLAYER_ACTIONS", {
-  WAYPOINTS_READ_METADATA: () => {},
-});
 
 // Re-serialize just as scripting.executeScript does, with no shared closures.
 function injected(name, globals, args) {

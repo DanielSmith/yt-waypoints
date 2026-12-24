@@ -1,13 +1,13 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // Extension-side tab access and validated page requests. No bookmark writes or UI.
-globalThis.WAYPOINTS_CREATE_PLAYER_CLIENT = ({
+export function createPlayerClient({
   api,
   actions,
   resultSchema,
   legacyFallback,
   watchPattern,
-}) => {
+}) {
   const MAX_PLAYER_ERROR_CHARACTERS = 500;
   const WATCH_RE = watchPattern;
   // Clean link: only video id + time (drops tracking params like si=).
@@ -175,4 +175,4 @@ globalThis.WAYPOINTS_CREATE_PLAYER_CLIENT = ({
     navigateVideo,
     linkFor,
   });
-};
+}

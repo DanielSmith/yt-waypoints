@@ -4,8 +4,7 @@
 // Injected functions cannot close over this module; validation runs after return.
 import { isVideoId as isId, normalizeChannelUrl } from "./youtube-values.js";
 
-(() => {
-  const MAX_SECONDS = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
+const MAX_SECONDS = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
   const MAX_SEGMENTS = 50000;
   const MAX_TRANSCRIPT_TEXT = 2000000;
   const MAX_TITLE_CHARACTERS = 1000;
@@ -220,5 +219,6 @@ import { isVideoId as isId, normalizeChannelUrl } from "./youtube-values.js";
     return clean;
   }
 
-  globalThis.WAYPOINTS_PLAYER_RESULTS = Object.freeze({ validate, metadata, isId, MAX_SECONDS });
-})();
+export { validate, metadata, isId, MAX_SECONDS };
+
+export const PLAYER_RESULTS = Object.freeze({ validate, metadata, isId, MAX_SECONDS });

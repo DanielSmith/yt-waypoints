@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createBookmarkStorage } from "./storage.js";
 import { isVideoId } from "../youtube/youtube-values.js";
+import { PLAYER_RESULTS } from "../youtube/player-results.js";
 import { BOOKMARK_MESSAGE } from "./bookmark-client.mjs";
 import { BOOKMARK_SIGNAL, createIndexedBookmarks, isJournalKey } from "./indexed-bookmarks.mjs";
 import { descriptionTags, normalizeDescription, readYouTubeDescription } from "../youtube/video-description.mjs";
@@ -15,7 +16,7 @@ const pageMethods = new Set([
 export function startBookmarkOwner(
   api,
   indexedDB = globalThis.indexedDB,
-  { playerResults = globalThis.WAYPOINTS_PLAYER_RESULTS } = {},
+  { playerResults = PLAYER_RESULTS } = {},
 ) {
   const local = api.storage.local;
   const rules = createBookmarkStorage(api);

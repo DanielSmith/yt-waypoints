@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Self-contained: executeScript serializes this function into the YouTube page.
 // Mounted/virtualized DOM rows are never evidence of a complete transcript.
-globalThis.WAYPOINTS_READ_TRANSCRIPT = async function transcript(expectedId) {
+export const readTranscript = async function transcript(expectedId) {
   const PANEL_ID = "engagement-panel-searchable-transcript";
   const MODERN_PANEL_ID = "PAmodern_transcript_view";
   const MAX_BYTES = 16000000;
@@ -656,4 +656,4 @@ globalThis.WAYPOINTS_READ_TRANSCRIPT = async function transcript(expectedId) {
         : "Could not establish a complete transcript. Nothing was copied.";
     return { error: message || "Could not establish a complete transcript. Nothing was copied." };
   }
-};
+}

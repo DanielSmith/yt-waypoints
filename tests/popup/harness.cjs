@@ -333,10 +333,7 @@ function createPopupHarness(flavor) {
                 result: { id: request.args[0], duration: 1000, available: false, chapters: [] },
               },
             ];
-          if (
-            request.func.name === "WAYPOINTS_READ_METADATA" ||
-            request.func === context.WAYPOINTS_READ_METADATA
-          )
+          if (request.func.name === "readMetadata")
             return [
               {
                 frameId: 0,

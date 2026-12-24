@@ -4,6 +4,9 @@ import { TRANSFER } from "../storage/transfer.js";
 import { TIME_FORMAT } from "../youtube/display-time.js";
 import { TRANSCRIPT } from "../youtube/transcript.js";
 import { MARKERS } from "../storage/marker-data.js";
+import { PLAYER_ACTIONS } from "../youtube/player.js";
+import { PLAYER_RESULTS } from "../youtube/player-results.js";
+import { createPlayerClient } from "../youtube/player-client.js";
 import { createPopupRefresh } from "./popup-refresh.mjs";
 import { createAlapTransfer, importAlapBackup } from "../alap/alap-transfer.mjs";
 import { ALAP_MACROS_STORAGE_KEY } from "../alap/alap-data.mjs";
@@ -67,10 +70,10 @@ const refreshCoordinator = createPopupRefresh({
   commit: renderSnapshot,
 });
 
-const playerClient = WAYPOINTS_CREATE_PLAYER_CLIENT({
+const playerClient = createPlayerClient({
   api,
-  actions: { ...WAYPOINTS_PLAYER_ACTIONS, description: readYouTubeDescription },
-  resultSchema: WAYPOINTS_PLAYER_RESULTS,
+  actions: { ...PLAYER_ACTIONS, description: readYouTubeDescription },
+  resultSchema: PLAYER_RESULTS,
   legacyFallback: WAYPOINTS_PLAYER_LEGACY_FALLBACK,
   watchPattern: WATCH_RE,
 });

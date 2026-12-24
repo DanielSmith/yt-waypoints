@@ -1,12 +1,9 @@
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const { readModule } = require("./runtime.cjs");
 const { YOUTUBE_VALUES: values } = require("../src/shared/youtube/youtube-values.js");
 const { TRANSFER: transfer } = require("../src/shared/storage/transfer.js");
 const { TRANSCRIPT: formats } = require("../src/shared/youtube/transcript.js");
-const context = vm.createContext({ URL, URLSearchParams, WAYPOINTS_YOUTUBE_VALUES: values });
-for (const name of ["player-results.js", "player-client.js"])
-  vm.runInContext(readModule(name), context);
+const { PLAYER_RESULTS: schema } = require("../src/shared/youtube/player-results.js");
+const { createPlayerClient } = require("../src/shared/youtube/player-client.js");
 for (const [url, expected] of [
   ["https://www.youtube.com/@Business", "@Business"],
   ["https://www.youtube.com/@Business/?ignored=tracking#fragment", "@Business"],
@@ -22,7 +19,6 @@ for (const [url, expected] of [
   ["https://www.youtube.com/@bad%", ""],
 ])
   assert.equal(values.channelUrlSegment(url), expected);
-const schema = context.WAYPOINTS_PLAYER_RESULTS;
 const id = "aaaaaaaaaaa";
 const metadata = (extra = {}) => ({ id, t: 2, duration: 100, title: "Fixture", ...extra });
 const record = (extra = {}) => ({ ...metadata(), updated: 1, ...extra });
@@ -222,7 +218,7 @@ console.log(
   "PASS: extraction preserves field allowlists, accessor/prototype isolation and existing numeric checks",
 );
 
-const client = context.WAYPOINTS_CREATE_PLAYER_CLIENT({ resultSchema: schema });
+const client = createPlayerClient({ resultSchema: schema });
 for (const candidate of [id, "AbC_09-xYz1"]) {
   assert.equal(client.videoIdOf(`https://www.youtube.com/watch?v=${candidate}`), candidate);
   assert.equal(client.parseVideoLink(`https://youtu.be/${candidate}`).id, candidate);

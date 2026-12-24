@@ -1,17 +1,13 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const { readModule } = require("./runtime.cjs");
 const { MARKERS: data } = require("../src/shared/storage/marker-data.js");
-const { YOUTUBE_VALUES } = require("../src/shared/youtube/youtube-values.js");
+const { readChapters: reader } = require("../src/shared/youtube/chapter-reader.js");
+const { PLAYER_RESULTS: schema } = require("../src/shared/youtube/player-results.js");
+const { createPlayerClient: playerFactory } = require("../src/shared/youtube/player-client.js");
 const flavor = process.argv[2] || "firefox";
 const ID = "aaaaaaaaaaa",
   OTHER = "bbbbbbbbbbb";
 const plain = (value) => JSON.parse(JSON.stringify(value));
-const reader = vm.runInNewContext(readModule("chapter-reader.js") + "\nWAYPOINTS_READ_CHAPTERS");
-const schema = vm.runInNewContext(readModule("player-results.js") + "\nWAYPOINTS_PLAYER_RESULTS", {
-  URL,
-  WAYPOINTS_YOUTUBE_VALUES: YOUTUBE_VALUES,
-});
 const row = (t, title) => ({
   chapterRenderer: { timeRangeStartMillis: t * 1000, title: { simpleText: title } },
 });
@@ -231,10 +227,6 @@ const continued = bar();
 continued.playerOverlays.playerOverlayRenderer.decoratedPlayerBarRenderer.decoratedPlayerBarRenderer.playerBar.chapteredPlayerBarRenderer.continuations =
   [{}];
 assert.ok(fixture(continued).error, "continued chapter model is not seeded partially");
-const playerFactory = vm.runInNewContext(
-  readModule("player-client.js") + "\nWAYPOINTS_CREATE_PLAYER_CLIENT",
-  { URL, URLSearchParams },
-);
 (async () => {
   for (const legacyFallback of [true, false]) {
     const attempts = [];

@@ -5,12 +5,6 @@
 import "@platform";
 import "../shared/popup/popup-dom.js";
 import "../shared/popup/popup-shortcuts.js";
-import "../shared/youtube/metadata.js";
-import "../shared/youtube/transcript-reader.js";
-import "../shared/youtube/chapter-reader.js";
-import "../shared/youtube/player.js";
-import "../shared/youtube/player-results.js";
-import "../shared/youtube/player-client.js";
 import "../shared/popup/popup-disclosures.js";
 import "../shared/popup/popup-settings.js";
 import "../shared/popup/popup-file-save.js";

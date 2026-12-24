@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Self-contained: executeScript serializes this reader into the YouTube page.
 // Only read chapter models already loaded for the requested watch video.
-globalThis.WAYPOINTS_READ_CHAPTERS = function chapters(expectedId) {
+export const readChapters = function chapters(expectedId) {
   const MAX_CHAPTERS = 1000;
   const MAX_TITLE_CHARACTERS = 1000;
   const MAX_TITLE_RUNS = 100;
@@ -179,4 +179,4 @@ globalThis.WAYPOINTS_READ_CHAPTERS = function chapters(expectedId) {
       error: String(error?.message || "Chapters are unavailable.").slice(0, MAX_ERROR_CHARACTERS),
     };
   }
-};
+}

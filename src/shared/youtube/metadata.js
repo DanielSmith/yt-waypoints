@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Self-contained so the same function works in a content script and when
 // scripting.executeScript serializes it into the YouTube page.
-globalThis.WAYPOINTS_READ_METADATA = (expectedId = null) => {
+export const readYouTubeMetadata = function readMetadata(expectedId = null) {
   const id = new URLSearchParams(location.search).get("v");
   if (expectedId && id !== expectedId)
     return { error: "This tab changed videos. Select the current video and try again." };
@@ -41,4 +41,4 @@ globalThis.WAYPOINTS_READ_METADATA = (expectedId = null) => {
     // Missing or changing owner metadata must never prevent bookmarking.
   }
   return info;
-};
+}

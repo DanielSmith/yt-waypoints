@@ -12,7 +12,7 @@ module.exports = async ({ createPopupFixture }) => {
   );
   // Serialize functions from the actual Vite bundle, without its enclosing
   // scope or any factory globals, just as scripting.executeScript does.
-  const bundledActions = themed.context.WAYPOINTS_PLAYER_ACTIONS;
+  const bundledActions = vm.runInContext("PLAYER_ACTIONS", themed.context);
   const id = "aaaaaaaaaaa";
   const video = {
     currentTime: 10,

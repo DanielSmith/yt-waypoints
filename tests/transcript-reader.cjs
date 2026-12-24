@@ -1,20 +1,10 @@
-const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const path = require("node:path");
 const flavor = process.argv[2] || "firefox";
-const extension = path.join(__dirname, "../yt-waypoints-" + flavor);
-const { readModule: read } = require("./runtime.cjs");
-const { YOUTUBE_VALUES } = require("../src/shared/youtube/youtube-values.js");
+const { PLAYER_ACTIONS } = require("../src/shared/youtube/player.js");
+const { PLAYER_RESULTS: schema } = require("../src/shared/youtube/player-results.js");
 const { TRANSCRIPT: formats } = require("../src/shared/youtube/transcript.js");
-const action = vm.runInNewContext(
-  read("transcript-reader.js") + "\n" + read("player.js") + "\nWAYPOINTS_PLAYER_ACTIONS.transcript",
-  { WAYPOINTS_READ_METADATA: () => {} },
-);
-const schema = vm.runInNewContext(read("player-results.js") + "\nWAYPOINTS_PLAYER_RESULTS", {
-  URL,
-  WAYPOINTS_YOUTUBE_VALUES: YOUTUBE_VALUES,
-});
+const action = PLAYER_ACTIONS.transcript;
 const ID = "aaaaaaaaaaa";
 const PANEL = "engagement-panel-searchable-transcript";
 function token(id = ID, track = "English-track") {
