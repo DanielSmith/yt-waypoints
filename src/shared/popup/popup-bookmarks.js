@@ -96,12 +96,16 @@ export const createPopupBookmarks = ({
     if (info.error) return setStatus(info.error);
     if (!info.channelName) return;
     const entry = videos[getCurrentId()];
-    if (!entry || (entry.channelName === info.channelName && entry.channelUrl === info.channelUrl))
+    if (
+      !entry ||
+      (entry.channelName === info.channelName &&
+        (!info.channelUrl || entry.channelUrl === info.channelUrl))
+    )
       return;
     videos[getCurrentId()] = {
       ...entry,
       channelName: info.channelName,
-      channelUrl: info.channelUrl,
+      ...(info.channelUrl ? { channelUrl: info.channelUrl } : {}),
     };
     await saveSnapshot(snapshot);
   }

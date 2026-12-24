@@ -29,8 +29,21 @@ function fixture(
       return state.href;
     },
   };
-  const getOwner = (selector) =>
-    selector.includes("#owner") || selector.includes("ytm-slim-owner-renderer")
+  const getOwner = (selector) => {
+    if (selector.includes("#attributed-channel-name a[href]")) {
+      return state.collabLink
+        ? {
+            textContent: state.collabLink.name,
+            getAttribute() {
+              return state.collabLink.href;
+            },
+          }
+        : null;
+    }
+    if (selector.includes("#attributed-channel-name")) {
+      return state.collabName ? { textContent: state.collabName } : null;
+    }
+    return selector.includes("#owner") || selector.includes("ytm-slim-owner-renderer")
       ? state.owner
         ? anchor
         : null
@@ -40,6 +53,7 @@ function fixture(
             return "/@Unrelated";
           },
         };
+  };
   const watch = { getAttribute: () => state.ownerId, querySelector: getOwner };
   const document = {
     title: "(3) Example - YouTube",
@@ -47,6 +61,10 @@ function fixture(
     listeners: {},
     querySelector(selector) {
       if (selector === "video") return video;
+      if (selector === "#movie_player")
+        return state.playerDetails
+          ? { getPlayerResponse: () => ({ videoDetails: state.playerDetails }) }
+          : null;
       if (selector.includes("ad-showing")) return state.ad ? {} : null;
       if (selector === "ytd-watch-flexy:not([hidden])") return state.mobile ? null : watch;
       return getOwner(selector);
@@ -107,6 +125,9 @@ function fixture(
     },
     URL,
     URLSearchParams,
+    ...(state.initialDetails
+      ? { ytInitialPlayerResponse: { videoDetails: state.initialDetails } }
+      : {}),
   };
   const context = vm.createContext({
     ...globals,
@@ -215,6 +236,104 @@ function fixture(
   assert.equal(
     fixture({ mobile: true, href: "/channel/UCexample" }).info().channelUrl,
     "https://www.youtube.com/channel/UCexample",
+  );
+  // Collaborator / multi-channel owner DOM and videoDetails fallbacks.
+  const collabWithLink = fixture({
+    owner: false,
+    collabLink: { name: "  Beatport and Indira Paganotto  ", href: "/@beatport?si=drop" },
+  }).info();
+  assert.equal(collabWithLink.channelName, "Beatport and Indira Paganotto");
+  assert.equal(collabWithLink.channelUrl, "https://www.youtube.com/@beatport");
+
+  const collabTextOnly = fixture({
+    owner: false,
+    collabName: "Beatport and Indira Paganotto",
+  }).info();
+  assert.equal(collabTextOnly.channelName, "Beatport and Indira Paganotto");
+  assert.equal(collabTextOnly.channelUrl, undefined);
+
+  const collabWithPlayerId = fixture({
+    owner: false,
+    collabName: "Beatport and Indira Paganotto",
+    playerDetails: {
+      videoId: "aaaaaaaaaaa",
+      author: "Beatport",
+      channelId: "UC12345_abc-9",
+    },
+  }).info();
+  assert.equal(collabWithPlayerId.channelName, "Beatport and Indira Paganotto");
+  assert.equal(collabWithPlayerId.channelUrl, "https://www.youtube.com/channel/UC12345_abc-9");
+
+  const initialFallback = fixture({
+    owner: false,
+    initialDetails: {
+      videoId: "aaaaaaaaaaa",
+      author: "  Primary Uploader  ",
+      channelId: "UCinitial01",
+    },
+  }).info();
+  assert.equal(initialFallback.channelName, "Primary Uploader");
+  assert.equal(initialFallback.channelUrl, "https://www.youtube.com/channel/UCinitial01");
+
+  const liveOverridesInitial = fixture({
+    owner: false,
+    playerDetails: {
+      videoId: "aaaaaaaaaaa",
+      author: "Live Player Author",
+      channelId: "UClive01",
+    },
+    initialDetails: {
+      videoId: "aaaaaaaaaaa",
+      author: "Stale Initial Author",
+      channelId: "UCstale01",
+    },
+  }).info();
+  assert.equal(liveOverridesInitial.channelName, "Live Player Author");
+  assert.equal(liveOverridesInitial.channelUrl, "https://www.youtube.com/channel/UClive01");
+
+  const staleDetails = fixture({
+    owner: false,
+    initialDetails: {
+      videoId: "bbbbbbbbbbb",
+      author: "Wrong Video Channel",
+      channelId: "UCwrong01",
+    },
+  }).info();
+  assert.equal(staleDetails.channelName, undefined);
+  assert.equal(staleDetails.channelUrl, undefined);
+
+  const badChannelId = fixture({
+    owner: false,
+    initialDetails: {
+      videoId: "aaaaaaaaaaa",
+      author: "Uploader",
+      channelId: "../evil/path",
+    },
+  }).info();
+  assert.equal(badChannelId.channelName, "Uploader");
+  assert.equal(badChannelId.channelUrl, undefined);
+
+  const collabAutosave = fixture(
+    { owner: false, collabName: "Beatport and Indira Paganotto" },
+    {
+      videos: {
+        aaaaaaaaaaa: {
+          id: "aaaaaaaaaaa",
+          t: 20,
+          duration: 1000,
+          updated: 1,
+          channelName: "Old Name",
+          channelUrl: "https://www.youtube.com/channel/UCexisting",
+        },
+      },
+    },
+  );
+  await collabAutosave.save();
+  assert.equal(collabAutosave.data.videos.aaaaaaaaaaa.channelName, "Beatport and Indira Paganotto");
+  assert.equal(
+    collabAutosave.data.videos.aaaaaaaaaaa.channelUrl,
+    "https://www.youtube.com/channel/UCexisting",
+    "collaborator name update without URL must not erase existing channelUrl",
   );
   await normal.save();
   assert.equal(normal.data.videos.aaaaaaaaaaa.channelName, "Bloomberg");

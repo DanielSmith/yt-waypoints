@@ -141,7 +141,10 @@ export function startAutosave(
       return;
 
     const channel = info.channelName
-      ? { channelName: info.channelName, channelUrl: info.channelUrl }
+      ? {
+          channelName: info.channelName,
+          ...(info.channelUrl ? { channelUrl: info.channelUrl } : {}),
+        }
       : {};
     videos[id] = {
       ...entry,

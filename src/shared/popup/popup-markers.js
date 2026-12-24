@@ -122,9 +122,12 @@ export const createPopupMarkers = ({
     if (markerId) current.set(id, { markerId, life: life(snapshot, id) });
     else current.delete(id);
     await refresh();
-    setStatus(
-      `${boundary ? `Moved to ${boundary}` : `Marker at ${fmt(time)}`}${actual.tab ? "" : " (saved resume point)"}.`,
-    );
+    const preview = markerId ? annotationPreview(latest.videos[id]) : "";
+    const excerpt = preview.length > 60 ? `${preview.slice(0, 59).trimEnd()}…` : preview;
+    const label = boundary
+      ? `Moved to ${boundary}`
+      : `Marker at ${fmt(time)}${excerpt ? ` — ${excerpt}` : ""}`;
+    setStatus(`${label}${actual.tab ? "" : " (saved resume point)"}.`);
   }
   async function navigate(id, direction) {
     const snapshot = await snapshotFor(id);

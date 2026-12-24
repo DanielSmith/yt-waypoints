@@ -143,9 +143,11 @@ module.exports = async function markersCases({
     lineRect.top >= barRect.top && lineRect.bottom <= barRect.bottom,
     "Marker is not over the timeline",
   );
+  const previewLine = document.querySelector(".main .channel-name");
   check(
-    document.querySelector(".main").parentElement.getBoundingClientRect().height ===
-      originalRowHeight,
+    previewLine &&
+      document.querySelector(".main").parentElement.getBoundingClientRect().height ===
+        originalRowHeight + previewLine.getBoundingClientRect().height,
     "Marker UI wastes vertical space",
   );
   cases.push("Thin overlaid marker lines and chapter annotations");

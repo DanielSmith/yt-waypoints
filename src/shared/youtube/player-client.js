@@ -114,7 +114,7 @@ export function createPlayerClient({
     try {
       const request = { target: { tabId, frameIds: [0] }, func: actions[operation], args };
       let results;
-      if (["playback", "transcript", "chapters", "description"].includes(operation)) {
+      if (["bookmark", "playback", "transcript", "chapters", "description"].includes(operation)) {
         try {
           results = await api.scripting.executeScript({ ...request, world: "MAIN" });
         } catch (error) {

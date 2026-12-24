@@ -265,11 +265,38 @@ module.exports = async ({ createPopupFixture }) => {
   assert.equal(markerNav.data.videos[markerId].t, 10);
   await markerKey(markerNav, "]");
   assert.equal(markerNav.data.videos[markerId].t, 20);
+  const findByClass = (root, name) => {
+    for (const el of root.children) {
+      if (el.classList.contains(name)) return el;
+      const match = findByClass(el, name);
+      if (match) return match;
+    }
+    return null;
+  };
   await markerKey(markerNav, "]");
   assert.equal(markerNav.data.videos[markerId].t, 30);
+  const channelRow = markerNav.els.list.querySelectorAll(".main")[0];
+  assert.ok(
+    !findByClass(channelRow, "channel-title"),
+    "channel-less bookmark omits channel-title span",
+  );
+  assert.equal(
+    findByClass(channelRow, "annotation-excerpt")?.textContent,
+    "A chapter",
+    "channel-less bookmark still renders selected chapter annotation preview",
+  );
+  assert.equal(findByClass(channelRow, "channel-name")?.title, "A chapter");
+  assert.match(
+    markerNav.els.status.textContent,
+    /Marker at 0:30 — A chapter \(saved resume point\)\./,
+  );
   await markerKey(markerNav, "]");
   assert.equal(markerNav.data.videos[markerId].t, 100);
   assert.match(markerNav.els.status.textContent, /Moved to the end/);
+  assert.ok(
+    !findByClass(markerNav.els.list.querySelectorAll(".main")[0], "channel-name"),
+    "boundary clears channel-less annotation preview row",
+  );
   await markerKey(markerNav, "]");
   assert.equal(markerNav.data.videos[markerId].t, 100, "end does not wrap");
   assert.equal(markerNav.data.videos[markerId].markers.length, 3);

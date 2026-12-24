@@ -206,14 +206,16 @@ export const createPopupList = ({
         : `${fmt(v.t)} · ${when}`;
 
       details.append(title);
-      if (v.channelName) {
+      const preview = inTrash ? "" : markers.annotationPreview(v);
+      if (v.channelName || preview) {
         const channel = document.createElement("div");
         channel.className = "channel-name";
-        const channelTitle = document.createElement("span");
-        channelTitle.className = "channel-title";
-        channelTitle.textContent = v.channelName;
-        channel.append(channelTitle);
-        const preview = inTrash ? "" : markers.annotationPreview(v);
+        if (v.channelName) {
+          const channelTitle = document.createElement("span");
+          channelTitle.className = "channel-title";
+          channelTitle.textContent = v.channelName;
+          channel.append(channelTitle);
+        }
         if (preview) {
           const annotation = document.createElement("span");
           annotation.className = "channel-annotation";
@@ -222,7 +224,7 @@ export const createPopupList = ({
           excerpt.textContent = preview;
           annotation.append(excerpt);
           channel.append(annotation);
-          channel.title = `${v.channelName} (${preview})`;
+          channel.title = v.channelName ? `${v.channelName} (${preview})` : preview;
         }
         details.append(channel);
       }
