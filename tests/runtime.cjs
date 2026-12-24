@@ -22,10 +22,8 @@ function readModule(name) {
   if (name === "content.js") {
     source = source
       .replace('import { createBookmarkStorage } from "../storage/storage.js";', "")
-      .replace(
-        "export function startAutosave(context, storage = createBookmarkStorage())",
-        "function startAutosave(context, storage = WAYPOINTS_STORAGE)",
-      );
+      .replace("export function startAutosave(", "function startAutosave(")
+      .replace("storage = createBookmarkStorage(),", "storage = WAYPOINTS_STORAGE,");
     source += "\nstartAutosave();";
   }
   return source;

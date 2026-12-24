@@ -12,7 +12,11 @@ const pageMethods = new Set([
   "trash", "restore", "purge", "emptyTrash", "expire",
 ]);
 
-export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
+export function startBookmarkOwner(
+  api,
+  indexedDB = globalThis.indexedDB,
+  { playerResults = globalThis.WAYPOINTS_PLAYER_RESULTS } = {},
+) {
   const local = api.storage.local;
   const rules = createBookmarkStorage(api);
   const backend = createIndexedBookmarks({ indexedDB, local, rules, announce });
@@ -68,7 +72,7 @@ export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
   }
 
   async function savePlayback(id, lifetime, fields) {
-    const info = WAYPOINTS_PLAYER_RESULTS.metadata({ ...fields, id, title: id }, id);
+    const info = playerResults.metadata({ ...fields, id, title: id }, id);
     const snapshot = await storage.read(id);
     const video = snapshot.videos[id];
     if (!video || JSON.stringify(snapshot.records[id].life.v) !== JSON.stringify(lifetime))
@@ -108,7 +112,7 @@ export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
     const response = results[0];
     if (!response || response.frameId !== 0 || response.error || response.result == null)
       return null;
-    const validated = WAYPOINTS_PLAYER_RESULTS.validate("description", response.result, id, [id]);
+    const validated = playerResults.validate("description", response.result, id, [id]);
     return validated.error ? null : validated;
   }
 

@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createBookmarkStorage } from "../storage/storage.js";
 
-export function startAutosave(context, storage = createBookmarkStorage()) {
+export function startAutosave(
+  context,
+  storage = createBookmarkStorage(),
+  {
+    playerResults = globalThis.WAYPOINTS_PLAYER_RESULTS,
+    readMetadata = (id) => globalThis.WAYPOINTS_READ_METADATA(id),
+  } = {},
+) {
   let active = true;
   context?.onInvalidated(() => {
     active = false;
@@ -104,7 +111,7 @@ export function startAutosave(context, storage = createBookmarkStorage()) {
     if (t < MIN_AUTOSAVE_POSITION_SECONDS) return;
     let info;
     try {
-      info = WAYPOINTS_PLAYER_RESULTS.metadata(WAYPOINTS_READ_METADATA(id), id);
+      info = playerResults.metadata(readMetadata(id), id);
     } catch {
       return;
     } // Never let an invalid page value corrupt an autosave.
