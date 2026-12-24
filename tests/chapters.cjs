@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const { readModule } = require("./runtime.cjs");
+const { MARKERS: data } = require("../src/shared/storage/marker-data.js");
+const { YOUTUBE_VALUES } = require("../src/shared/youtube/youtube-values.js");
 const flavor = process.argv[2] || "firefox";
 const ID = "aaaaaaaaaaa",
   OTHER = "bbbbbbbbbbb";
@@ -8,8 +10,8 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const reader = vm.runInNewContext(readModule("chapter-reader.js") + "\nWAYPOINTS_READ_CHAPTERS");
 const schema = vm.runInNewContext(readModule("player-results.js") + "\nWAYPOINTS_PLAYER_RESULTS", {
   URL,
+  WAYPOINTS_YOUTUBE_VALUES: YOUTUBE_VALUES,
 });
-const data = vm.runInNewContext(readModule("marker-data.js") + "\nWAYPOINTS_MARKERS");
 const row = (t, title) => ({
   chapterRenderer: { timeRangeStartMillis: t * 1000, title: { simpleText: title } },
 });

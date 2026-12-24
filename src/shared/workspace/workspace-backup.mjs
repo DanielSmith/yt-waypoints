@@ -1,5 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { TRANSFER } from "../storage/transfer.js";
 import { createAlapTransfer, importAlapBackup } from "../alap/alap-transfer.mjs";
 import { createMacroStore } from "../alap/alap-macro-store.mjs";
 import { connectBookmarkStorage, descriptionsChanged } from "../storage/bookmark-client.mjs";
@@ -10,7 +11,7 @@ export async function initializeBackupWorkspace() {
   const api = globalThis.browser ?? globalThis.chrome;
   const storage = connectBookmarkStorage();
   const macroStore = createMacroStore(api);
-  const transfer = createAlapTransfer(globalThis.WAYPOINTS_TRANSFER);
+  const transfer = createAlapTransfer(TRANSFER);
   const $ = (id) => document.getElementById("backup-" + id);
   const importStatus = (text) => {
     $("import-status").textContent = text;

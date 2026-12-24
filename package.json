@@ -2,6 +2,7 @@
   "name": "yt-waypoints",
   "version": "3.0.0",
   "private": true,
+  "type": "module",
   "description": "Local YouTube bookmarks and resume points for Firefox, Chrome, and Brave.",
   "scripts": {
     "build": "python3 scripts/build.py",

@@ -5,6 +5,9 @@ const vm = require("node:vm");
 const { randomUUID } = require("node:crypto");
 const flavor = process.argv[2] || "firefox";
 const { readModule: read } = require("./runtime.cjs");
+const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
+const { TRANSFER } = require("../src/shared/storage/transfer.js");
+const { YOUTUBE_VALUES } = require("../src/shared/youtube/youtube-values.js");
 const A = "aaaaaaaaaaa";
 const B = "bbbbbbbbbbb";
 const initial = () => ({
@@ -110,6 +113,9 @@ function context(client, id = A, locks) {
       },
     },
     setInterval() {},
+    WAYPOINTS_STORAGE: createBookmarkStorage(client.api, undefined, { locks }),
+    WAYPOINTS_TRANSFER: TRANSFER,
+    WAYPOINTS_YOUTUBE_VALUES: YOUTUBE_VALUES,
     WAYPOINTS_READ_METADATA: () => ({
       id,
       t: Math.floor(video.currentTime),
@@ -117,8 +123,6 @@ function context(client, id = A, locks) {
       title: "Fixture",
     }),
   });
-  vm.runInContext(read("storage.js"), ctx);
-  vm.runInContext(read("transfer.js"), ctx);
   vm.runInContext(read("player-results.js"), ctx);
   vm.runInContext(read("content.js"), ctx);
   return { ctx, video, run: (script) => vm.runInContext(script, ctx) };

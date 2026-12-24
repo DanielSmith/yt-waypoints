@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const { readModule } = require("./runtime.cjs");
-const context = vm.createContext({ URL, URLSearchParams });
-for (const name of ["player-results.js", "transfer.js", "transcript.js", "player-client.js"])
+const { YOUTUBE_VALUES: values } = require("../src/shared/youtube/youtube-values.js");
+const { TRANSFER: transfer } = require("../src/shared/storage/transfer.js");
+const { TRANSCRIPT: formats } = require("../src/shared/youtube/transcript.js");
+const context = vm.createContext({ URL, URLSearchParams, WAYPOINTS_YOUTUBE_VALUES: values });
+for (const name of ["player-results.js", "player-client.js"])
   vm.runInContext(readModule(name), context);
-const values = context.WAYPOINTS_YOUTUBE_VALUES;
 for (const [url, expected] of [
   ["https://www.youtube.com/@Business", "@Business"],
   ["https://www.youtube.com/@Business/?ignored=tracking#fragment", "@Business"],
@@ -21,8 +23,6 @@ for (const [url, expected] of [
 ])
   assert.equal(values.channelUrlSegment(url), expected);
 const schema = context.WAYPOINTS_PLAYER_RESULTS;
-const transfer = context.WAYPOINTS_TRANSFER;
-const formats = context.WAYPOINTS_TRANSCRIPT;
 const id = "aaaaaaaaaaa";
 const metadata = (extra = {}) => ({ id, t: 2, duration: 100, title: "Fixture", ...extra });
 const record = (extra = {}) => ({ ...metadata(), updated: 1, ...extra });

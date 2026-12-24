@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
-const vm = require("node:vm");
-const { randomUUID } = require("node:crypto");
-const { readModule } = require("./runtime.cjs");
+const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
+const { MARKERS } = require("../src/shared/storage/marker-data.js");
+const { TRANSFER } = require("../src/shared/storage/transfer.js");
 const flavor = process.argv[2] || "firefox";
 const ID = "aaaaaaaaaaa";
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -34,16 +34,10 @@ function fixture(seed = base()) {
         },
       },
     };
-    const context = vm.createContext({
-      [flavor === "firefox" ? "browser" : "chrome"]: api,
-      crypto: { randomUUID },
-      URL,
-    });
-    vm.runInContext(readModule("storage.js") + "\n" + readModule("transfer.js"), context);
     return {
-      storage: context.WAYPOINTS_STORAGE,
-      data: context.WAYPOINTS_MARKERS,
-      transfer: context.WAYPOINTS_TRANSFER,
+      storage: createBookmarkStorage(api),
+      data: MARKERS,
+      transfer: TRANSFER,
     };
   }
   return { client, raw, writes: () => writes };

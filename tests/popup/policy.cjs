@@ -1,9 +1,10 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
+const { SETTINGS_POLICY: policy } = require("../../src/shared/storage/settings-policy.js");
+const { MARKERS } = require("../../src/shared/storage/marker-data.js");
 
 module.exports = async ({ createPopupFixture }) => {
   const policyFixture = await createPopupFixture({}, "https://example.com/");
-  const policy = policyFixture.context.WAYPOINTS_SETTINGS_POLICY;
   assert.ok(
     Object.isFrozen(policy) && Object.isFrozen(policy.defaults) && Object.isFrozen(policy.numeric),
   );
@@ -98,7 +99,7 @@ module.exports = async ({ createPopupFixture }) => {
   assert.equal(policyFixture.context.WAYPOINTS_STORAGE.retentionDays(1), 1);
   assert.equal(policyFixture.context.WAYPOINTS_STORAGE.retentionDays(365), 365);
   assert.equal(policyFixture.els["annotation-text"].maxLength, 10000);
-  assert.equal(policyFixture.context.WAYPOINTS_MARKERS.MAX_NOTE_CHARACTERS, 10000);
+  assert.equal(MARKERS.MAX_NOTE_CHARACTERS, 10000);
   assert.match(policyFixture.els["trash-expiry-help"].textContent, /^Default: 7 days \(one week\)/);
   console.log(
     "PASS: immutable settings policy preserves defaults, numeric bounds, retention and initialized control/annotation constraints",

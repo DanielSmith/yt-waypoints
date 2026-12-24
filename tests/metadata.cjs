@@ -4,6 +4,8 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 const flavor = process.argv[2] || "firefox";
 const { readModule: read } = require("./runtime.cjs");
+const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
+const storageDecoder = createBookmarkStorage();
 function fixture(
   overrides = {},
   initial = { videos: { aaaaaaaaaaa: { id: "aaaaaaaaaaa", t: 20, duration: 1000, updated: 1 } } },
@@ -134,7 +136,7 @@ function fixture(
     get data() {
       return {
         ...data,
-        videos: JSON.parse(JSON.stringify(context.WAYPOINTS_STORAGE.decode(data).videos)),
+        videos: JSON.parse(JSON.stringify(storageDecoder.decode(data).videos)),
       };
     },
     holdRead() {

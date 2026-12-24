@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import "./youtube-values.js";
+import { isVideoId } from "./youtube-values.js";
 import { suggestTagSlug } from "../alap/alap-data.mjs";
 import { fetchYouTubeKeywords } from "./video-description.mjs";
 
@@ -68,7 +68,7 @@ async function fetchCreatorTagsDirectly(id, fetchImpl) {
 }
 
 export async function fetchCreatorTags(api, id, fetchImpl = globalThis.fetch) {
-  if (!WAYPOINTS_YOUTUBE_VALUES.isVideoId(id)) throw new Error("Invalid video ID.");
+  if (!isVideoId(id)) throw new Error("Invalid video ID.");
   const tabs = await api.tabs.query({ url: watchPatterns });
   const tab = tabs.find(
     (candidate) => Number.isInteger(candidate.id) && matchesWatch(candidate.url, id),

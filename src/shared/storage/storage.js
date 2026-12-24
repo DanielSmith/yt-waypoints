@@ -2,10 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Shared bookmark rules for the legacy journal and the IndexedDB owner.
 // Deletion/import/re-add starts a new lifetime, so stale patches cannot revive it.
-globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
+import { ALAP_TAGS } from "../alap/alap-tags.js";
+import { MARKERS } from "./marker-data.js";
+import { TRANSFER } from "./transfer.js";
+import { SETTINGS_POLICY } from "./settings-policy.js";
+
+export function createBookmarkStorage(
   api = globalThis.browser ?? globalThis.chrome,
   backend,
+  options = {},
 ) {
+  const locks = Object.hasOwn(options, "locks") ? options.locks : globalThis.navigator?.locks;
+  const randomUUID = options.randomUUID ?? (() => crypto.randomUUID());
   const STORAGE_SCHEMA_VERSION = 2;
   const PREFIX = `waypoints.bookmarks.v${STORAGE_SCHEMA_VERSION}:`;
   const COMPACTION_RETRIES = 2;
@@ -14,11 +22,10 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
   const COMPACT_AT = 64;
   const TAG_PREFIX = "$tag:";
   const DESCRIPTION_TAGS_IMPORTED = "$descriptionTagsImported";
-  const { normalizeVideoTags } = WAYPOINTS_ALAP_TAGS;
+  const { normalizeVideoTags } = ALAP_TAGS;
   const bookmarkLock = "yt-waypoints-bookmark-tags-v1";
   function withBookmarkLock(action, required = false) {
     if (backend) return action(); // The background owner serializes requests.
-    const locks = globalThis.navigator?.locks;
     if (locks?.request) return locks.request(bookmarkLock, action);
     if (required) throw new Error("Tag saving requires browser support for Web Locks.");
     return action();
@@ -41,10 +48,10 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
       ),
     );
     if (Object.hasOwn(video, "startNote"))
-      fields.startNote = WAYPOINTS_MARKERS.note(video.startNote);
+      fields.startNote = MARKERS.note(video.startNote);
     if (Object.hasOwn(video, "markers")) {
       fields.$markers = true;
-      for (const marker of WAYPOINTS_MARKERS.normalize(video.markers)) {
+      for (const marker of MARKERS.normalize(video.markers)) {
         for (const [name, value] of Object.entries(marker)) {
           if (name !== "id") fields[`$marker:${encodeURIComponent(marker.id)}:${name}`] = value;
         }
@@ -77,7 +84,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
         hasMarkers = true;
       } else video[name] = cloneJson(field.value);
     }
-    if (hasMarkers) video.markers = WAYPOINTS_MARKERS.normalize([...markers.values()]);
+    if (hasMarkers) video.markers = MARKERS.normalize([...markers.values()]);
     if (tags.length) video.tags = normalizeVideoTags(tags);
     return video;
   }
@@ -97,7 +104,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
     // other videos. At the same generation, explicit restore beats timed expiry.
     return [
       (snapshot.records[id]?.life.v[0] || 0) + 1,
-      (automatic ? "0:" : "1:") + crypto.randomUUID(),
+      (automatic ? "0:" : "1:") + randomUUID(),
     ];
   }
 
@@ -230,7 +237,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
     if (!force && snapshot.keys.length < COMPACT_AT && !snapshot.retiredPayload) return;
     // Durably checkpoint all live/trash data before removing its source keys,
     // including the old recovery baseline. Tombstones contain identity only.
-    const key = PREFIX + crypto.randomUUID();
+    const key = PREFIX + randomUUID();
     await api.storage.local.set({
       [key]: {
         version: STORAGE_SCHEMA_VERSION,
@@ -249,7 +256,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
     if (!Object.keys(records).length) return;
     if (backend) return backend.commit({ version: STORAGE_SCHEMA_VERSION, records, clock, kind, descriptions });
     await api.storage.local.set({
-      [PREFIX + crypto.randomUUID()]: { version: STORAGE_SCHEMA_VERSION, kind, clock, records },
+      [PREFIX + randomUUID()]: { version: STORAGE_SCHEMA_VERSION, kind, clock, records },
     });
     try {
       await compact(purge);
@@ -264,7 +271,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
   }
 
   const version = (snapshot, prefix = backend ? "idb:" : "") =>
-    [snapshot.clock + 1, prefix + crypto.randomUUID()];
+    [snapshot.clock + 1, prefix + randomUUID()];
 
   function createEdit(snapshot, prefix) {
     const v = version(snapshot, prefix);
@@ -290,7 +297,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
       const afterVideo = { ...after };
       if (before.markers) {
         const next = new Map(
-          (Object.hasOwn(after, "markers") ? WAYPOINTS_MARKERS.normalize(after.markers) : []).map(
+          (Object.hasOwn(after, "markers") ? MARKERS.normalize(after.markers) : []).map(
             (marker) => [marker.id, marker],
           ),
         );
@@ -372,7 +379,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
     const v = version(snapshot);
     const fields = { [DESCRIPTION_TAGS_IMPORTED]: { v, value: true } };
     for (const tag of candidates) {
-      if (tags.length >= WAYPOINTS_ALAP_TAGS.MAX_TAGS) break;
+      if (tags.length >= ALAP_TAGS.MAX_TAGS) break;
       const key = tag.toLowerCase();
       const field = TAG_PREFIX + key;
       if (existing.has(key) || record.fields[field]?.removed) continue;
@@ -393,7 +400,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
       const { tags: _tags, ...withoutTags } = originals[id];
       originals[id] = withoutTags;
     }
-    const { videos, counts } = WAYPOINTS_TRANSFER.merge(originals, incoming);
+    const { videos, counts } = TRANSFER.merge(originals, incoming);
     const v = version(snapshot);
     const records = Object.create(null);
     const positions = Object.create(null);
@@ -431,7 +438,7 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
   }
 
   function retentionDays(value) {
-    return WAYPOINTS_SETTINGS_POLICY.retentionDays(value);
+    return SETTINGS_POLICY.retentionDays(value);
   }
 
   async function move(id, toTrash) {
@@ -522,5 +529,4 @@ globalThis.WAYPOINTS_CREATE_STORAGE = function createBookmarkStorage(
     emptyTrash,
     expire,
   });
-};
-globalThis.WAYPOINTS_STORAGE = WAYPOINTS_CREATE_STORAGE();
+}

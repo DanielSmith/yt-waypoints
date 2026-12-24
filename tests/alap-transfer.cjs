@@ -1,13 +1,11 @@
 const assert = require("node:assert/strict");
 
 async function main() {
-  await import("../src/shared/youtube/youtube-values.js");
-  await import("../src/shared/storage/marker-data.js");
-  await import("../src/shared/storage/transfer.js");
+  const { TRANSFER } = await import("../src/shared/storage/transfer.js");
   const { createAlapTransfer, mergeMacroBackup, importAlapBackup } =
     await import("../src/shared/alap/alap-transfer.mjs");
   const { createMacroStore } = await import("../src/shared/alap/alap-macro-store.mjs");
-  const codec = createAlapTransfer(WAYPOINTS_TRANSFER);
+  const codec = createAlapTransfer(TRANSFER);
   const id = "abcdefghijk";
   const video = { id, title: "Video", t: 4, duration: 100, updated: 9, startNote: "First" };
   const library = (macros) => ({ version: 1, macros });

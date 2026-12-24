@@ -13,32 +13,19 @@ function resolveShared(name) {
 }
 function readModule(name) {
   let source = fs.readFileSync(resolveShared(name), "utf8");
-  if (name === "transcript.js") {
-    source =
-      fs.readFileSync(resolveShared("display-time.js"), "utf8") +
-      "\n" +
-      source;
-  }
-  if (["player-results.js", "transfer.js", "transcript.js"].includes(name)) {
-    source =
-      fs.readFileSync(resolveShared("youtube-values.js"), "utf8") +
-      "\n" +
-      source;
-  }
-  if (name === "storage.js") {
-    source =
-      ["settings-policy.js", "alap-tags.js"]
-        .map((file) => fs.readFileSync(resolveShared(file), "utf8"))
-        .join("\n") +
-      "\n" +
-      source;
-  }
-  if (["storage.js", "transfer.js"].includes(name)) {
-    source =
-      fs.readFileSync(resolveShared("marker-data.js"), "utf8") + "\n" + source;
+  if (name === "player-results.js") {
+    source = source.replace(
+      'import { isVideoId as isId, normalizeChannelUrl } from "./youtube-values.js";',
+      "const { isVideoId: isId, normalizeChannelUrl } = WAYPOINTS_YOUTUBE_VALUES;",
+    );
   }
   if (name === "content.js") {
-    source = source.replace("export function startAutosave", "function startAutosave");
+    source = source
+      .replace('import { createBookmarkStorage } from "../storage/storage.js";', "")
+      .replace(
+        "export function startAutosave(context, storage = createBookmarkStorage())",
+        "function startAutosave(context, storage = WAYPOINTS_STORAGE)",
+      );
     source += "\nstartAutosave();";
   }
   return source;

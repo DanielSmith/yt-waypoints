@@ -1,12 +1,11 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // Marker transfer/storage contract. No page access, UI, or playback side effects.
-(() => {
-  // Structural safety ceiling; the existing 5-million-character transfer and
-  // browser storage quotas constrain real payloads well before this count.
-  const MAX_MARKERS = 100000;
-  const MAX_TIME_SECONDS = 315576000;
-  const MAX_NOTE_CHARACTERS = 10000;
+// Structural safety ceiling; the existing 5-million-character transfer and
+// browser storage quotas constrain real payloads well before this count.
+export const MAX_MARKERS = 100000;
+const MAX_TIME_SECONDS = 315576000;
+export const MAX_NOTE_CHARACTERS = 10000;
   const MAX_TITLE_CHARACTERS = 1000;
   const MAX_LABEL_CHARACTERS = 200;
   const MILLISECOND_PRECISION_EPSILON = 0.000001;
@@ -124,15 +123,16 @@
     }
     return normalize([...markers.values()]);
   }
-  globalThis.WAYPOINTS_MARKERS = Object.freeze({
-    normalize,
-    merge,
-    note,
-    chapterId,
-    anchor,
-    annotation,
-    refreshChapters,
-    MAX_MARKERS,
-    MAX_NOTE_CHARACTERS,
-  });
-})();
+export { normalize, merge, note, chapterId, anchor, annotation, refreshChapters };
+
+export const MARKERS = Object.freeze({
+  normalize,
+  merge,
+  note,
+  chapterId,
+  anchor,
+  annotation,
+  refreshChapters,
+  MAX_MARKERS,
+  MAX_NOTE_CHARACTERS,
+});

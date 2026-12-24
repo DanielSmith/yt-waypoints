@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Extension-side boundary for data read from a page or returned by executeScript.
 // Injected functions cannot close over this module; validation runs after return.
+import { isVideoId as isId, normalizeChannelUrl } from "./youtube-values.js";
+
 (() => {
   const MAX_SECONDS = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
   const MAX_SEGMENTS = 50000;
@@ -20,7 +22,6 @@
       "Invalid player response: " + detail + ". Reload the YouTube tab and try again.",
     );
   };
-  const { isVideoId: isId, normalizeChannelUrl } = WAYPOINTS_YOUTUBE_VALUES;
 
   function fields(value, allowed) {
     if (!value || typeof value !== "object" || Array.isArray(value)) invalid("expected an object");

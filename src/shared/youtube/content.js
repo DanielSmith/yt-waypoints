@@ -1,6 +1,8 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-export function startAutosave(context, storage = WAYPOINTS_STORAGE) {
+import { createBookmarkStorage } from "../storage/storage.js";
+
+export function startAutosave(context, storage = createBookmarkStorage()) {
   let active = true;
   context?.onInvalidated(() => {
     active = false;

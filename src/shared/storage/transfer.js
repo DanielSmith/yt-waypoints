@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // JSON-only bookmark transfer. Imported fields are validated/whitelisted before
 // any storage write; browser settings and arbitrary URLs are never imported.
-(() => {
-  const { isVideoId, normalizeChannelUrl, CHANNEL_URL_ISSUE } = WAYPOINTS_YOUTUBE_VALUES;
-  const FORMAT_ID = "yt-waypoints";
-  const BOOKMARKS_FORMAT_VERSION = 1;
-  const MARKERS_FORMAT_VERSION = 2;
-  const MAX_IMPORT_CHARACTERS = 5_000_000;
+import { isVideoId, normalizeChannelUrl, CHANNEL_URL_ISSUE } from "../youtube/youtube-values.js";
+import { MARKERS } from "./marker-data.js";
+
+const FORMAT_ID = "yt-waypoints";
+const BOOKMARKS_FORMAT_VERSION = 1;
+const MARKERS_FORMAT_VERSION = 2;
+export const MAX_IMPORT_CHARACTERS = 5_000_000;
   const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
   const fields = [
     "id",
@@ -79,8 +80,8 @@
       }
       video.channelUrl = channel.url;
     }
-    if (record.markers !== undefined) video.markers = WAYPOINTS_MARKERS.normalize(record.markers);
-    if (record.startNote !== undefined) video.startNote = WAYPOINTS_MARKERS.note(record.startNote);
+    if (record.markers !== undefined) video.markers = MARKERS.normalize(record.markers);
+    if (record.startNote !== undefined) video.startNote = MARKERS.note(record.startNote);
     return video;
   }
   function parseJSON(text) {
@@ -136,7 +137,7 @@
       // autosave timestamps must not silently veto the user's selected source.
       const result = pick(imported);
       if (Object.hasOwn(imported, "markers") || Object.hasOwn(local, "markers")) {
-        result.markers = WAYPOINTS_MARKERS.merge(local.markers, imported.markers);
+        result.markers = MARKERS.merge(local.markers, imported.markers);
       }
       if (!Object.hasOwn(imported, "startNote") && Object.hasOwn(local, "startNote"))
         result.startNote = local.startNote;
@@ -171,9 +172,9 @@
             .map(([id, record]) => {
               const video = pick(record);
               if (Object.hasOwn(video, "markers"))
-                video.markers = WAYPOINTS_MARKERS.normalize(video.markers);
+                video.markers = MARKERS.normalize(video.markers);
               if (Object.hasOwn(video, "startNote"))
-                video.startNote = WAYPOINTS_MARKERS.note(video.startNote);
+                video.startNote = MARKERS.note(video.startNote);
               return [id, video];
             }),
         ),
@@ -182,8 +183,10 @@
       2,
     );
   }
-  globalThis.WAYPOINTS_TRANSFER = Object.freeze({
-    parse: (text) => parseLegacy(parseJSON(text)),
+  const parse = (text) => parseLegacy(parseJSON(text));
+  export { parse, parseJSON, parseLegacy, normalize, merge, stringify };
+  export const TRANSFER = Object.freeze({
+    parse,
     parseJSON,
     parseLegacy,
     normalize,
@@ -191,4 +194,3 @@
     stringify,
     MAX_IMPORT_CHARACTERS,
   });
-})();

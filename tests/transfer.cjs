@@ -1,11 +1,6 @@
-const fs = require("node:fs"),
-  path = require("node:path"),
-  vm = require("node:vm"),
-  assert = require("node:assert/strict");
+const assert = require("node:assert/strict");
+const { TRANSFER: transfer } = require("../src/shared/storage/transfer.js");
 const flavor = process.argv[2] || "firefox";
-const context = vm.createContext({ URL });
-vm.runInContext(require("./runtime.cjs").readModule("transfer.js"), context);
-const transfer = context.WAYPOINTS_TRANSFER;
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const a = "aaaaaaaaaaa",
   b = "bbbbbbbbbbb",

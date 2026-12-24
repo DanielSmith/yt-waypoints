@@ -1,11 +1,10 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // A detached, minimal query view. No independently editable bookmark library.
-import "../youtube/youtube-values.js";
-import "../storage/marker-data.js";
+import { isVideoId, channelUrlSegment } from "../youtube/youtube-values.js";
+import { annotation as markerAnnotation } from "../storage/marker-data.js";
 import { readVideoTags } from "./alap-data.mjs";
 import { readPostedTime } from "./alap-posted-time.mjs";
-const { isVideoId, channelUrlSegment } = globalThis.WAYPOINTS_YOUTUBE_VALUES;
 function scalar(record, field) {
   const descriptor = Object.getOwnPropertyDescriptor(record, field);
   if (!descriptor) return undefined;
@@ -45,7 +44,7 @@ export function createVideoCatalog(videos, { includeAnnotations = false, include
     if (includeAnnotations || includeRegexAnnotations) {
       record.annotations = [
         text(scalar(video, "startNote")),
-        ...(scalar(video, "markers") ?? []).map(globalThis.WAYPOINTS_MARKERS.annotation),
+        ...(scalar(video, "markers") ?? []).map(markerAnnotation),
       ];
     }
     allLinks[key] = {

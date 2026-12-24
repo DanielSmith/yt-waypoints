@@ -1,11 +1,6 @@
-const fs = require("node:fs"),
-  vm = require("node:vm"),
-  assert = require("node:assert/strict"),
-  path = require("node:path");
+const assert = require("node:assert/strict");
+const { TRANSCRIPT: transcript } = require("../src/shared/youtube/transcript.js");
 const flavor = process.argv[2] || "firefox";
-const transcript = vm.runInNewContext(
-  require("./runtime.cjs").readModule("transcript.js") + "\nWAYPOINTS_TRANSCRIPT",
-);
 const video = { id: "abcdefghijk", title: "A [title] / café", channelName: "Channel" };
 const raw = {
   complete: true,

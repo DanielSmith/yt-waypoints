@@ -1,6 +1,8 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // Settings normalization, field-intent capture, persistence, and control binding.
+import { SETTINGS_POLICY } from "../storage/settings-policy.js";
+
 globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
   document,
   api,
@@ -16,7 +18,7 @@ globalThis.WAYPOINTS_CREATE_POPUP_SETTINGS = ({
   closeFormatMenu,
 }) => {
   const { navigateSummaries } = WAYPOINTS_POPUP_DOM;
-  const policy = WAYPOINTS_SETTINGS_POLICY;
+  const policy = SETTINGS_POLICY;
   const { defaults, numeric } = policy;
   let thumbnailChangePending = false;
   const settingsPanel = document.getElementById("settings-panel");

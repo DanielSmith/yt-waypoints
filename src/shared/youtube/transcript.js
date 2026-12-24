@@ -1,10 +1,10 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // Transcript output is independent of YouTube's changing page markup.
-globalThis.WAYPOINTS_TRANSCRIPT = (() => {
-  const { isVideoId } = WAYPOINTS_YOUTUBE_VALUES;
-  const timestamp = WAYPOINTS_TIME_FORMAT.displayTimestamp;
-  const DEFAULT_FORMAT_ID = "markdown-linked";
+import { isVideoId } from "./youtube-values.js";
+import { displayTimestamp as timestamp } from "./display-time.js";
+
+const DEFAULT_FORMAT_ID = "markdown-linked";
   const TRANSCRIPT_FORMAT_VERSION = 1;
   const MAX_FILENAME_SLUG_CHARACTERS = 80;
   const formats = [
@@ -222,5 +222,6 @@ globalThis.WAYPOINTS_TRANSCRIPT = (() => {
       mime: format.mime + ";charset=utf-8",
     };
   }
-  return { formats, get, prepare, output };
-})();
+export { formats, get, prepare, output };
+
+export const TRANSCRIPT = Object.freeze({ formats, get, prepare, output });

@@ -3,8 +3,12 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const flavor = process.argv[2] || "firefox";
+const { YOUTUBE_VALUES } = require("../src/shared/youtube/youtube-values.js");
 const source = require("./runtime.cjs").readModule("player-results.js");
-const schema = vm.runInNewContext(source + "\nWAYPOINTS_PLAYER_RESULTS", { URL });
+const schema = vm.runInNewContext(source + "\nWAYPOINTS_PLAYER_RESULTS", {
+  URL,
+  WAYPOINTS_YOUTUBE_VALUES: YOUTUBE_VALUES,
+});
 const id = "aaaaaaaaaaa";
 const other = "bbbbbbbbbbb";
 const base = { id, t: 100, duration: 1000, paused: true };

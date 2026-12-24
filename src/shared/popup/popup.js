@@ -1,5 +1,9 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { TRANSFER } from "../storage/transfer.js";
+import { TIME_FORMAT } from "../youtube/display-time.js";
+import { TRANSCRIPT } from "../youtube/transcript.js";
+import { MARKERS } from "../storage/marker-data.js";
 import { createPopupRefresh } from "./popup-refresh.mjs";
 import { createAlapTransfer, importAlapBackup } from "../alap/alap-transfer.mjs";
 import { ALAP_MACROS_STORAGE_KEY } from "../alap/alap-data.mjs";
@@ -13,7 +17,7 @@ import { readYouTubeDescription } from "../youtube/video-description.mjs";
 
 const api = globalThis.browser ?? globalThis.chrome;
 globalThis.WAYPOINTS_STORAGE = connectBookmarkStorage();
-const backupTransfer = createAlapTransfer(WAYPOINTS_TRANSFER);
+const backupTransfer = createAlapTransfer(TRANSFER);
 const macroStore = createMacroStore(api);
 
 function chooseMacroConflicts(names) {
@@ -37,7 +41,7 @@ function chooseMacroConflicts(names) {
   });
 }
 
-const fmt = WAYPOINTS_TIME_FORMAT.displayTimestamp;
+const fmt = TIME_FORMAT.displayTimestamp;
 const shortcuts = WAYPOINTS_SHORTCUTS;
 const WATCH_RE = /^https:\/\/(www\.|m\.)?youtube\.com\/watch\?/;
 const CHAPTER_REFRESH_INTERVAL_MS = 5000;
@@ -110,7 +114,7 @@ const settingsController = WAYPOINTS_CREATE_POPUP_SETTINGS({
   api,
   storage: WAYPOINTS_STORAGE,
   theme: WAYPOINTS_THEME,
-  formats: WAYPOINTS_TRANSCRIPT,
+  formats: TRANSCRIPT,
   enqueue,
   getSettings: () => settings,
   onPersisted(next, autoBookmarkChanged) {
@@ -143,7 +147,7 @@ const fileSaveController = WAYPOINTS_CREATE_FILE_SAVE({
 
 const exportsController = WAYPOINTS_CREATE_POPUP_EXPORTS({
   document,
-  formats: WAYPOINTS_TRANSCRIPT,
+  formats: TRANSCRIPT,
   transfer: backupTransfer,
   readMacroLibrary: async () => (await macroStore.read()).library,
   readDescriptions: (ids) => WAYPOINTS_STORAGE.readDescriptions?.(ids),
@@ -235,7 +239,7 @@ const { bookmarkCurrent, refreshCurrentChannel, restoreBookmark, emptyTrash } = 
 const annotationEditor = WAYPOINTS_CREATE_ANNOTATION_EDITOR({
   document,
   enqueue,
-  maxNoteCharacters: WAYPOINTS_MARKERS.MAX_NOTE_CHARACTERS,
+  maxNoteCharacters: MARKERS.MAX_NOTE_CHARACTERS,
   fmt,
   refresh: () => render(),
   focusRow(id) {
@@ -246,7 +250,7 @@ const annotationEditor = WAYPOINTS_CREATE_ANNOTATION_EDITOR({
 const markers = WAYPOINTS_CREATE_POPUP_MARKERS({
   document,
   storage: WAYPOINTS_STORAGE,
-  data: WAYPOINTS_MARKERS,
+  data: MARKERS,
   player: playerClient,
   getSettings: () => settings,
   annotationEditor,

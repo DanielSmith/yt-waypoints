@@ -1,5 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { createBookmarkStorage } from "./storage.js";
 import { BOOKMARK_SIGNAL } from "./indexed-bookmarks.mjs";
 
 export const BOOKMARK_MESSAGE = "waypoints.bookmark-storage";
@@ -10,7 +11,7 @@ export function descriptionsChanged(changes) {
 
 export function connectBookmarkStorage({ watch = false } = {}) {
   const api = globalThis.browser ?? globalThis.chrome;
-  const journal = globalThis.WAYPOINTS_STORAGE;
+  const journal = createBookmarkStorage(api);
   // The journal also supports worker-free builds and the legacy recovery codec.
   if (!api.runtime?.getManifest?.()?.background) return journal;
 

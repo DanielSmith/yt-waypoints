@@ -1,5 +1,7 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import { createBookmarkStorage } from "./storage.js";
+import { isVideoId } from "../youtube/youtube-values.js";
 import { BOOKMARK_MESSAGE } from "./bookmark-client.mjs";
 import { BOOKMARK_SIGNAL, createIndexedBookmarks, isJournalKey } from "./indexed-bookmarks.mjs";
 import { descriptionTags, normalizeDescription, readYouTubeDescription } from "../youtube/video-description.mjs";
@@ -12,9 +14,9 @@ const pageMethods = new Set([
 
 export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
   const local = api.storage.local;
-  const rules = globalThis.WAYPOINTS_STORAGE;
+  const rules = createBookmarkStorage(api);
   const backend = createIndexedBookmarks({ indexedDB, local, rules, announce });
-  const storage = globalThis.WAYPOINTS_CREATE_STORAGE(api, backend);
+  const storage = createBookmarkStorage(api, backend);
   let pending = Promise.resolve();
   let initialized = false;
   let pendingJournal = {};
@@ -145,14 +147,14 @@ export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
       if (method === "read") return () => storage.read(args[0] ?? undefined);
       if (method === "edit") return () => backend.commit(args[0]);
       if (method === "readDescriptions" && Array.isArray(args[0]) &&
-          args[0].every(WAYPOINTS_YOUTUBE_VALUES.isVideoId))
+          args[0].every(isVideoId))
         return () => backend.readDescriptions(args[0]);
       if (method === "searchDescriptions" && typeof args[0] === "string" &&
           args[0].length <= ALAP_LIMITS.expressionCharacters && args[0].trim())
         return () => backend.searchDescriptions(args[0].trim().toLocaleLowerCase());
-      if (method === "saveDescription" && WAYPOINTS_YOUTUBE_VALUES.isVideoId(args[0]))
+      if (method === "saveDescription" && isVideoId(args[0]))
         return () => backend.saveDescription(args[0], args[1], normalizeDescription(args[2]));
-      if (method === "importDescriptionTags" && WAYPOINTS_YOUTUBE_VALUES.isVideoId(args[0]))
+      if (method === "importDescriptionTags" && isVideoId(args[0]))
         return async () => {
           const [id, lifetime] = args;
           const saved = await backend.readDescriptions([id]);
@@ -173,7 +175,7 @@ export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
     const url = youtubeDocument(sender);
     if (url && method === "expire") return () => storage.expire();
     const id = url?.searchParams.get("v");
-    if (url?.pathname === "/watch" && id === args[0] && WAYPOINTS_YOUTUBE_VALUES.isVideoId(id)) {
+    if (url?.pathname === "/watch" && id === args[0] && isVideoId(id)) {
       if (method === "read") return () => readPlayback(id);
       if (method === "savePlayback") return () => savePlayback(id, args[1], args[2]);
     }
@@ -188,7 +190,7 @@ export function startBookmarkOwner(api, indexedDB = globalThis.indexedDB) {
           extensionPage === api.runtime.getURL("workspace.html")) &&
         Array.isArray(message.args) &&
         Number.isInteger(message.args[0]) &&
-        WAYPOINTS_YOUTUBE_VALUES.isVideoId(message.args[1])) {
+        isVideoId(message.args[1])) {
       captureDescription(message.args[0], message.args[1])
         .then((value) => reply({ value }), (error) => reply({ error: error.message }));
       return true;

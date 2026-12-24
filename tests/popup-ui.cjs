@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const { readModule } = require("./runtime.cjs");
+const { TIME_FORMAT } = require("../src/shared/youtube/display-time.js");
+const { TRANSCRIPT } = require("../src/shared/youtube/transcript.js");
 const escapedIds = [];
 const context = vm.createContext({
   CSS: {
@@ -10,11 +12,10 @@ const context = vm.createContext({
     },
   },
 });
-for (const name of ["display-time.js", "popup-dom.js", "transcript.js"])
-  vm.runInContext(readModule(name), context);
-const displayTimestamp = context.WAYPOINTS_TIME_FORMAT.displayTimestamp;
+vm.runInContext(readModule("popup-dom.js"), context);
+const displayTimestamp = TIME_FORMAT.displayTimestamp;
 const { navigateSummaries, restoreFocus, bindDialogDismissal } = context.WAYPOINTS_POPUP_DOM;
-assert.ok(Object.isFrozen(context.WAYPOINTS_TIME_FORMAT));
+assert.ok(Object.isFrozen(TIME_FORMAT));
 assert.ok(Object.isFrozen(context.WAYPOINTS_POPUP_DOM));
 
 for (const [seconds, expected] of [
@@ -58,7 +59,7 @@ for (const value of [
 ])
   assert.equal(displayTimestamp(value), "0:00");
 assert.equal(coercions, 0);
-const formats = context.WAYPOINTS_TRANSCRIPT;
+const formats = TRANSCRIPT;
 const prepared = formats.prepare(
   { id: "aaaaaaaaaaa", title: "Clock" },
   {
