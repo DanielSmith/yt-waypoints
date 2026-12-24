@@ -17,7 +17,7 @@ async function settle() {
 
 (async () => {
   const { createPopupRefresh } = await import(
-    pathToFileURL(path.resolve(__dirname, "../src/shared/popup-refresh.mjs"))
+    pathToFileURL(path.resolve(__dirname, "../src/shared/popup/popup-refresh.mjs"))
   );
   function fixture(onCommit) {
     const reads = [];

@@ -12,10 +12,10 @@ async function main() {
     renameMacro,
     removeMacro,
     ALAP_LIMITS,
-  } = await import("../src/shared/alap-data.mjs");
-  const { prepareAlapQuery } = await import("../src/shared/alap-query-expression.mjs");
-  const { ALAP_SORT_FIELDS } = await import("../src/shared/alap-refiner-profile.mjs");
-  const { classifySearchInput } = await import("../src/shared/alap-search-input.mjs");
+  } = await import("../src/shared/alap/alap-data.mjs");
+  const { prepareAlapQuery } = await import("../src/shared/alap/alap-query-expression.mjs");
+  const { ALAP_SORT_FIELDS } = await import("../src/shared/alap/alap-refiner-profile.mjs");
+  const { classifySearchInput } = await import("../src/shared/alap/alap-search-input.mjs");
   const catalog = {
     a: { tags: ["anime", "watchlist"] },
     b: { tags: ["documentary", "watchlist"] },

@@ -3,7 +3,7 @@ const vm = require("node:vm");
 
 async function main() {
   const { readCreatorTags, fetchCreatorTags, creatorTagOptions } =
-    await import("../src/shared/creator-tags.mjs");
+    await import("../src/shared/youtube/creator-tags.mjs");
   const id = "abcdefghijk",
     other = "zyxwvutsrqp";
   const url = "https://www.youtube.com/watch?v=" + id;

@@ -238,7 +238,7 @@ async function checkAlapPersistence() {
     /Web Locks/,
   );
 
-  const { createMacroStore } = await import("../src/shared/alap-macro-store.mjs");
+  const { createMacroStore } = await import("../src/shared/alap/alap-macro-store.mjs");
   const macrosLeft = createMacroStore(shared.client().api, { locks });
   const macrosRight = createMacroStore(shared.client().api, { locks });
   const blank = await macrosLeft.read();

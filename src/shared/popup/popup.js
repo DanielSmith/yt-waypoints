@@ -1,15 +1,15 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 import { createPopupRefresh } from "./popup-refresh.mjs";
-import { createAlapTransfer, importAlapBackup } from "./alap-transfer.mjs";
-import { ALAP_MACROS_STORAGE_KEY } from "./alap-data.mjs";
-import { classifyPopupSearch, createAlapSearchView } from "./alap-search-view.mjs";
-import { createMacroStore } from "./alap-macro-store.mjs";
-import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
-import { bindSearchFields, createDescriptionSearch } from "./search-fields.mjs";
-import { openWorkspace } from "./workspace-navigation.mjs";
+import { createAlapTransfer, importAlapBackup } from "../alap/alap-transfer.mjs";
+import { ALAP_MACROS_STORAGE_KEY } from "../alap/alap-data.mjs";
+import { classifyPopupSearch, createAlapSearchView } from "../alap/alap-search-view.mjs";
+import { createMacroStore } from "../alap/alap-macro-store.mjs";
+import { connectBookmarkStorage, descriptionsChanged } from "../storage/bookmark-client.mjs";
+import { bindSearchFields, createDescriptionSearch } from "../alap/search-fields.mjs";
+import { openWorkspace } from "../workspace/workspace-navigation.mjs";
 import { createVideoDetails } from "./popup-video-details.mjs";
-import { readYouTubeDescription } from "./video-description.mjs";
+import { readYouTubeDescription } from "../youtube/video-description.mjs";
 
 const api = globalThis.browser ?? globalThis.chrome;
 globalThis.WAYPOINTS_STORAGE = connectBookmarkStorage();

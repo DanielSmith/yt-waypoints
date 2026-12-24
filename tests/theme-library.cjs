@@ -8,7 +8,7 @@ async function main() {
     THEME_LIBRARY_KEY: key,
     parseThemeBackup,
     serializeThemeBackup,
-  } = await import("../src/shared/theme-library.mjs");
+  } = await import("../src/shared/theme/theme-library.mjs");
   const dark = JSON.parse(
     fs.readFileSync(path.join(__dirname, "fixtures/themes/dark.waypoints-theme.json")),
   ).theme;

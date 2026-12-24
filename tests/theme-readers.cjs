@@ -4,10 +4,10 @@ const path = require("node:path");
 
 async function main() {
   const { readGhosttyColors, detectThemeFormat, checkThemeText } =
-    await import("../src/shared/theme-readers.mjs");
+    await import("../src/shared/theme/theme-readers.mjs");
   const { deriveThemeColors, contrastRatio, themeSlug, asciiText, createConvertedTheme } =
-    await import("../src/shared/theme-convert.mjs");
-  const { normalizeTheme, THEME_COLOR_ROLES } = await import("../src/shared/theme-data.mjs");
+    await import("../src/shared/theme/theme-convert.mjs");
+  const { normalizeTheme, THEME_COLOR_ROLES } = await import("../src/shared/theme/theme-data.mjs");
   const text =
     "# Synthetic theme\nbackground = #20242a\nforeground = f0f0f0\npalette = 4=#8888ee\npalette = 2=#66bb88\n";
   const source = readGhosttyColors(text);

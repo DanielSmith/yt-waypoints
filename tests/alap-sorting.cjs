@@ -1,8 +1,8 @@
 const assert = require("node:assert/strict");
 async function main() {
-  const { searchVideos, createVideoSearchSnapshot } = await import("../src/shared/alap-query.mjs");
-  const { createVideoCatalog } = await import("../src/shared/alap-video-catalog.mjs");
-  const { readPostedTime } = await import("../src/shared/alap-posted-time.mjs");
+  const { searchVideos, createVideoSearchSnapshot } = await import("../src/shared/alap/alap-query.mjs");
+  const { createVideoCatalog } = await import("../src/shared/alap/alap-video-catalog.mjs");
+  const { readPostedTime } = await import("../src/shared/alap/alap-posted-time.mjs");
   const { TagExpressionParser } = await import("../src/vendor/alap-tags-core/index.mjs");
   const { applyRefiners } = await import("../src/vendor/alap-tags-core/refiners.mjs");
   const videos = [

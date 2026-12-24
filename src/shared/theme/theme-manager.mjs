@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Persistent file-picker context. Reuse trusted popup markup and the same owner;
 // never initialize bookmark, player, transcript or active-tab controllers here.
-import popupHTML from "../entrypoints/popup.html?raw";
-import controlsHTML from "../templates/theme-controls.html?raw";
+import popupHTML from "../../entrypoints/popup.html?raw";
+import controlsHTML from "../../templates/theme-controls.html?raw";
 import { createThemeImportController } from "./popup-theme-import.mjs";
 import { clipboardThemeImage } from "./theme-image.mjs";
 import { createThemePaletteEditor } from "./theme-palette-editor.mjs";

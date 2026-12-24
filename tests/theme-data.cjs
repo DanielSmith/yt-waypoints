@@ -4,7 +4,7 @@ const path = require("node:path");
 
 async function main() {
   const { normalizeTheme, normalizeThemeBackup, THEME_COLOR_ROLES, THEME_LIMITS } =
-    await import("../src/shared/theme-data.mjs");
+    await import("../src/shared/theme/theme-data.mjs");
   const fixture = (name) =>
     JSON.parse(
       fs.readFileSync(path.join(__dirname, `fixtures/themes/${name}.waypoints-theme.json`), "utf8"),

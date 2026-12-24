@@ -1,8 +1,8 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import { createAlapTransfer, importAlapBackup } from "./alap-transfer.mjs";
-import { createMacroStore } from "./alap-macro-store.mjs";
-import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
+import { createAlapTransfer, importAlapBackup } from "../alap/alap-transfer.mjs";
+import { createMacroStore } from "../alap/alap-macro-store.mjs";
+import { connectBookmarkStorage, descriptionsChanged } from "../storage/bookmark-client.mjs";
 
 const MAX_BACKUP_FILE_BYTES = 10 * 1024 * 1024;
 

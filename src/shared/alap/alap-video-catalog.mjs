@@ -1,8 +1,8 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 // A detached, minimal query view. No independently editable bookmark library.
-import "./youtube-values.js";
-import "./marker-data.js";
+import "../youtube/youtube-values.js";
+import "../storage/marker-data.js";
 import { readVideoTags } from "./alap-data.mjs";
 import { readPostedTime } from "./alap-posted-time.mjs";
 const { isVideoId, channelUrlSegment } = globalThis.WAYPOINTS_YOUTUBE_VALUES;

@@ -165,7 +165,7 @@ with tempfile.TemporaryDirectory(prefix='waypoints-clean-build-') as td:
         assert all(not p.startswith('/') and '..' not in Path(p).parts for p in names)
         assert z.read('LICENSE') == (ROOT / 'LICENSE').read_bytes()
         assert json.loads(z.read('package.json'))['license'] == 'Apache-2.0'
-        assert 'src/shared/popup.js' in names and 'src/entrypoints/popup.html' in names
+        assert 'src/shared/popup/popup.js' in names and 'src/entrypoints/popup.html' in names
         assert 'scripts/build.py' in names and 'README.md' in names
         assert 'scripts/check-alap-boundary.mjs' in names
         assert not any('node_modules/alap/' in name for name in names)
@@ -193,7 +193,7 @@ with tempfile.TemporaryDirectory(prefix='waypoints-clean-build-') as td:
         name = f'yt-waypoints-{browser}-{version}.zip'
         assert (clone / 'artifacts' / name).read_bytes() == (ROOT / 'artifacts' / name).read_bytes(), name
     # A query-source capability regression must fail before changing outputs.
-    parser_guard_target = clone / 'src/shared/alap-query.mjs'
+    parser_guard_target = clone / 'src/shared/alap/alap-query.mjs'
     original_query = parser_guard_target.read_text()
     guarded_outputs = [*list((clone / 'artifacts').glob('*.zip')),
                        clone / 'yt-waypoints-firefox/manifest.json',

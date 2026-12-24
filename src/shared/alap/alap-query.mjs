@@ -3,7 +3,7 @@
 // Headless search owner. Callers supply eligible videos in their base display
 // order; refined results preserve evaluator order. No storage or view cache here.
 import { ALAP_SORT_FIELDS, ALAP_SORT_TYPES } from "./alap-refiner-profile.mjs";
-import { TagExpressionParser } from "../vendor/alap-tags-core/index.mjs";
+import { TagExpressionParser } from "../../vendor/alap-tags-core/index.mjs";
 import { classifySearchInput } from "./alap-search-input.mjs";
 import { prepareAlapQuery } from "./alap-query-expression.mjs";
 import { createVideoCatalog, matchVideoText } from "./alap-video-catalog.mjs";

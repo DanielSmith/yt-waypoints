@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Shared syntax detection. Popup handle and quoted-literal rules live in the view.
 import { ALAP_LIMITS } from "./alap-data.mjs";
-import { scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+import { scanRegexLiteral } from "../../vendor/alap-tags-core/syntax.mjs";
 
 function startsWithRegexAtom(text) {
   let i = 0;

@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 import "./youtube-values.js";
-import { suggestTagSlug } from "./alap-data.mjs";
+import { suggestTagSlug } from "../alap/alap-data.mjs";
 import { fetchYouTubeKeywords } from "./video-description.mjs";
 
 // Serialized by executeScript. Read only metadata Chrome/Firefox can see

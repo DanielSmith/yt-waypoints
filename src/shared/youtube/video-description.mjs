@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import { suggestTagSlug } from "./alap-data.mjs";
+import { suggestTagSlug } from "../alap/alap-data.mjs";
 
 export function descriptionTags(text) {
   const tags = [];

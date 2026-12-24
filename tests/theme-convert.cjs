@@ -6,8 +6,8 @@ async function main() {
   const {
     deriveThemeColors, convertTheme, checkThemeContrast, contrastRatio,
     THEME_CONVERTER_VERSION, THEME_LIGHTNESS_THRESHOLD,
-  } = await import("../src/shared/theme-convert.mjs");
-  const { normalizeThemeBackup, THEME_COLOR_ROLES } = await import("../src/shared/theme-data.mjs");
+  } = await import("../src/shared/theme/theme-convert.mjs");
+  const { normalizeThemeBackup, THEME_COLOR_ROLES } = await import("../src/shared/theme/theme-data.mjs");
   const palettes = [
     { background: "#20242a", foreground: "#f0f0f0", palette: {} },
     { background: "#ffffff", foreground: "#222222", palette: {} },

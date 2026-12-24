@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 async function main() {
-  const data = await import("../src/shared/alap-data.mjs");
+  const data = await import("../src/shared/alap/alap-data.mjs");
   const {
     ALAP_LIMITS: limits,
     suggestTagSlug,
@@ -38,7 +38,7 @@ async function main() {
     extractYouTubeDescription,
     fetchYouTubeDescription,
     readYouTubeDescription,
-  } = await import("../src/shared/video-description.mjs");
+  } = await import("../src/shared/youtube/video-description.mjs");
   assert.deepEqual(descriptionTags("#Café #Grand-Theft #東京 https://example.org/page#skip ( #Two )"), [
     "Cafe", "Grand_Theft", "Two",
   ]);

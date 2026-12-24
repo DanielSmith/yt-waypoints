@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 
-import { scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+import { scanRegexLiteral } from "../../vendor/alap-tags-core/syntax.mjs";
 
 export const MAX_PATTERN_LENGTH = 256;
 const MAX_RESULTS = 100;

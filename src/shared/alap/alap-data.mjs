@@ -3,7 +3,7 @@
 // Pure production contract for video-wide tags and global named Alap queries.
 // Shared syntax dependency only: no evaluation, DOM, storage or transfer wiring.
 import "./alap-tags.js";
-import { inspectExpression as inspectSyntax, scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+import { inspectExpression as inspectSyntax, scanRegexLiteral } from "../../vendor/alap-tags-core/syntax.mjs";
 import { ALAP_SORT_FIELDS } from "./alap-refiner-profile.mjs";
 import { createMacroExpander } from "./alap-macro-expansion.mjs";
 import { compileAlapRegex, extractSavedPattern } from "./alap-regex.mjs";

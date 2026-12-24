@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Bounded local text substitution only. Callers first validate definition shapes
 // and grammar. No matching, registry extensions, I/O or executable definitions.
-import { scanRegexLiteral } from "../vendor/alap-tags-core/syntax.mjs";
+import { scanRegexLiteral } from "../../vendor/alap-tags-core/syntax.mjs";
 
 export function createMacroExpander(macros, limits) {
   const cache = new Map();

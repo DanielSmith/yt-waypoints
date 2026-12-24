@@ -1,8 +1,8 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import { createTagFields } from "./alap-tag-fields.mjs";
-import { normalizeVideoTags } from "./alap-data.mjs";
-import { descriptionTags, fetchYouTubeDescription, normalizeDescription } from "./video-description.mjs";
+import { createTagFields } from "../alap/alap-tag-fields.mjs";
+import { normalizeVideoTags } from "../alap/alap-data.mjs";
+import { descriptionTags, fetchYouTubeDescription, normalizeDescription } from "../youtube/video-description.mjs";
 
 export function createVideoDetails({ document, storage, player, listEl, headerControl, getVideos, isExpanded, canOpen, refreshList, setStatus, fetchDescription = fetchYouTubeDescription }) {
   const $ = (id) => document.getElementById("video-details-" + id);

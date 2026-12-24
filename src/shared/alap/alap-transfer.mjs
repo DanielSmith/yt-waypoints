@@ -8,7 +8,7 @@ import {
   rewriteMacroReferences,
   ALAP_MACROS_VERSION,
 } from "./alap-data.mjs";
-import { normalizeDescription } from "./video-description.mjs";
+import { normalizeDescription } from "../youtube/video-description.mjs";
 
 const FORMAT = "yt-waypoints";
 const PRIVATE_FORMAT = "yt-waypoints-alap-editor";

@@ -1,16 +1,16 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
 import { defineUnlistedScript } from "wxt/utils/define-unlisted-script";
-import "../shared/settings-policy.js";
-import "../shared/youtube-values.js";
-import "../shared/marker-data.js";
-import "../shared/transfer.js";
-import "../shared/alap-tags.js";
-import "../shared/storage.js";
-import { initializeThemeManager } from "../shared/theme-manager.mjs";
-import { initializeSearchWorkspace } from "../shared/workspace-search.mjs";
-import { initializeBackupWorkspace } from "../shared/workspace-backup.mjs";
-import { WORKSPACE_SECTION_REQUEST } from "../shared/workspace-navigation.mjs";
+import "../shared/storage/settings-policy.js";
+import "../shared/youtube/youtube-values.js";
+import "../shared/storage/marker-data.js";
+import "../shared/storage/transfer.js";
+import "../shared/alap/alap-tags.js";
+import "../shared/storage/storage.js";
+import { initializeThemeManager } from "../shared/theme/theme-manager.mjs";
+import { initializeSearchWorkspace } from "../shared/workspace/workspace-search.mjs";
+import { initializeBackupWorkspace } from "../shared/workspace/workspace-backup.mjs";
+import { WORKSPACE_SECTION_REQUEST } from "../shared/workspace/workspace-navigation.mjs";
 
 export default defineUnlistedScript(() => {
   const api = globalThis.browser ?? globalThis.chrome;

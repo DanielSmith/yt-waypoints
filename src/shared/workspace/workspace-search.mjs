@@ -8,22 +8,22 @@ import {
   inspectMacroExpression,
   inspectExpandedAlapExpression,
   ALAP_LIMITS,
-} from "./alap-data.mjs";
-import { createMacroExpander } from "./alap-macro-expansion.mjs";
-import { fetchCreatorTags, creatorTagOptions } from "./creator-tags.mjs";
-import { createMacroStore } from "./alap-macro-store.mjs";
-import { connectBookmarkStorage, descriptionsChanged } from "./bookmark-client.mjs";
-import { bindSearchFields, createDescriptionSearch } from "./search-fields.mjs";
-import { searchVideos } from "./alap-query.mjs";
-import { classifyPopupSearch, createAlapSearchView } from "./alap-search-view.mjs";
+} from "../alap/alap-data.mjs";
+import { createMacroExpander } from "../alap/alap-macro-expansion.mjs";
+import { fetchCreatorTags, creatorTagOptions } from "../youtube/creator-tags.mjs";
+import { createMacroStore } from "../alap/alap-macro-store.mjs";
+import { connectBookmarkStorage, descriptionsChanged } from "../storage/bookmark-client.mjs";
+import { bindSearchFields, createDescriptionSearch } from "../alap/search-fields.mjs";
+import { searchVideos } from "../alap/alap-query.mjs";
+import { classifyPopupSearch, createAlapSearchView } from "../alap/alap-search-view.mjs";
 import {
   compileAlapRegex,
   escapeInlineRegex,
   expressionUsesDescriptionRegex,
   MAX_PATTERN_LENGTH,
-} from "./alap-regex.mjs";
-import { createTagFields } from "./alap-tag-fields.mjs";
-import { createPopupRefresh } from "./popup-refresh.mjs";
+} from "../alap/alap-regex.mjs";
+import { createTagFields } from "../alap/alap-tag-fields.mjs";
+import { createPopupRefresh } from "../popup/popup-refresh.mjs";
 
 export async function initializeSearchWorkspace() {
   const api = globalThis.browser ?? globalThis.chrome;

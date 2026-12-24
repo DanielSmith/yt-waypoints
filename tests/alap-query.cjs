@@ -3,13 +3,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 async function main() {
-  const { searchVideos } = await import("../src/shared/alap-query.mjs");
-  const { classifySearchInput } = await import("../src/shared/alap-search-input.mjs");
-  const { prepareAlapQuery } = await import("../src/shared/alap-query-expression.mjs");
-  const { createVideoCatalog } = await import("../src/shared/alap-video-catalog.mjs");
+  const { searchVideos } = await import("../src/shared/alap/alap-query.mjs");
+  const { classifySearchInput } = await import("../src/shared/alap/alap-search-input.mjs");
+  const { prepareAlapQuery } = await import("../src/shared/alap/alap-query-expression.mjs");
+  const { createVideoCatalog } = await import("../src/shared/alap/alap-video-catalog.mjs");
   const { TagExpressionParser, TAG_PARSER_LIMITS } =
     await import("../src/vendor/alap-tags-core/index.mjs");
-  const { ALAP_LIMITS } = await import("../src/shared/alap-data.mjs");
+  const { ALAP_LIMITS } = await import("../src/shared/alap/alap-data.mjs");
   const { checkAlapBoundary, ALAP_QUERY_SOURCES } =
     await import("../scripts/check-alap-boundary.mjs");
   const videos = [
@@ -326,13 +326,13 @@ async function main() {
     "src/vendor/alap-tags-core/LICENSE",
   ])
     copy(relative);
-  const target = path.join(temp, "src/shared/alap-query.mjs");
+  const target = path.join(temp, "src/shared/alap/alap-query.mjs");
   fs.appendFileSync(target, '\nfetch("https://example.com");\n');
   assert.throws(() => checkAlapBoundary(temp), /capability/);
-  copy("src/shared/alap-query.mjs");
+  copy("src/shared/alap/alap-query.mjs");
   fs.appendFileSync(target, '\nimport "alap/core";\n');
   assert.throws(() => checkAlapBoundary(temp), /external dependency/);
-  copy("src/shared/alap-query.mjs");
+  copy("src/shared/alap/alap-query.mjs");
   fs.appendFileSync(path.join(temp, "src/vendor/alap-tags-core/index.mjs"), "\n// change\n");
   assert.throws(() => checkAlapBoundary(temp), /hash changed/);
   copy("src/vendor/alap-tags-core/index.mjs");

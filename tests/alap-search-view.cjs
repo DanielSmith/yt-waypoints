@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 
 async function main() {
   const { classifyPopupSearch, createAlapSearchView } =
-    await import("../src/shared/alap-search-view.mjs");
+    await import("../src/shared/alap/alap-search-view.mjs");
   const A = "aaaaaaaaaaa",
     B = "bbbbbbbbbbb",
     C = "ccccccccccc";

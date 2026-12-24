@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { BOOKMARK_MESSAGE } from "./bookmark-client.mjs";
 import { BOOKMARK_SIGNAL, createIndexedBookmarks, isJournalKey } from "./indexed-bookmarks.mjs";
-import { descriptionTags, normalizeDescription, readYouTubeDescription } from "./video-description.mjs";
-import { ALAP_LIMITS } from "./alap-data.mjs";
+import { descriptionTags, normalizeDescription, readYouTubeDescription } from "../youtube/video-description.mjs";
+import { ALAP_LIMITS } from "../alap/alap-data.mjs";
 
 const pageMethods = new Set([
   "readTagDraft", "saveTagDraft",

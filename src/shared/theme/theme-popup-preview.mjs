@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-import "./popup-list.js";
+import "../popup/popup-list.js";
 
 const noop = () => {};
 const current = {

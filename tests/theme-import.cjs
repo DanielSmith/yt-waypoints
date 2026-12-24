@@ -2,9 +2,9 @@ const assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
 async function main() {
-  const { createThemeImportController } = await import("../src/shared/popup-theme-import.mjs");
-  const { createThemeLibrary, THEME_LIBRARY_KEY } = await import("../src/shared/theme-library.mjs");
-  const { normalizeTheme } = await import("../src/shared/theme-data.mjs");
+  const { createThemeImportController } = await import("../src/shared/theme/popup-theme-import.mjs");
+  const { createThemeLibrary, THEME_LIBRARY_KEY } = await import("../src/shared/theme/theme-library.mjs");
+  const { normalizeTheme } = await import("../src/shared/theme/theme-data.mjs");
   const fixtures = ["dark", "light"].map(
     (name) =>
       JSON.parse(

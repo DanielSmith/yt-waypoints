@@ -9,7 +9,7 @@ import {
 } from "./theme-readers.mjs";
 import { convertTheme, themeSlug } from "./theme-convert.mjs";
 import { imageThemeSource, isThemeImage, readThemeImage } from "./theme-image.mjs";
-import { downloadFile } from "./file-download.mjs";
+import { downloadFile } from "../popup/file-download.mjs";
 
 const sourceLabels = { ghostty: "Ghostty", iterm: "iTerm XML", image: "Image palette" };
 
