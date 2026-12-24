@@ -1,6 +1,6 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
-globalThis.WAYPOINTS_SHORTCUT_HELP =
+export const SHORTCUT_HELP =
   "Change the launch shortcut at chrome://extensions/shortcuts (or brave://extensions/shortcuts in Brave).";
-globalThis.WAYPOINTS_ESCAPE_CLOSES_POPUP = false;
-globalThis.WAYPOINTS_PLAYER_LEGACY_FALLBACK = false;
+export const ESCAPE_CLOSES_POPUP = false;
+export const PLAYER_LEGACY_FALLBACK = false;

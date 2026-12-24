@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const { randomUUID } = require("node:crypto");
 const flavor = process.argv[2] || "firefox";
-const { readModule: read } = require("./runtime.cjs");
+const { readContentScript } = require("./runtime.cjs");
 const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
 const { TRANSFER } = require("../src/shared/storage/transfer.js");
 const { PLAYER_RESULTS } = require("../src/shared/youtube/player-results.js");
@@ -114,7 +114,6 @@ function context(client, id = A, locks) {
     },
     setInterval() {},
     WAYPOINTS_STORAGE: createBookmarkStorage(client.api, undefined, { locks }),
-    WAYPOINTS_TRANSFER: TRANSFER,
     WAYPOINTS_PLAYER_RESULTS: PLAYER_RESULTS,
     WAYPOINTS_READ_METADATA: () => ({
       id,
@@ -123,7 +122,7 @@ function context(client, id = A, locks) {
       title: "Fixture",
     }),
   });
-  vm.runInContext(read("content.js"), ctx);
+  vm.runInContext(readContentScript(), ctx);
   return { ctx, video, run: (script) => vm.runInContext(script, ctx) };
 }
 async function videos(ctx) {
@@ -469,7 +468,7 @@ async function main() {
       undefined,
       "compaction migrates the legacy baseline without retaining old payloads",
     );
-    const copied = JSON.parse(reopened.ctx.WAYPOINTS_TRANSFER.stringify(saved));
+    const copied = JSON.parse(TRANSFER.stringify(saved));
     assert.deepEqual(Object.keys(copied.videos), [B]);
     assert.deepEqual(Object.keys(copied.videos[B]).sort(), [
       "duration",

@@ -1,5 +1,10 @@
 // Copyright 2026 Daniel Smith
 // SPDX-License-Identifier: Apache-2.0
+import {
+  SHORTCUT_HELP,
+  ESCAPE_CLOSES_POPUP,
+  PLAYER_LEGACY_FALLBACK,
+} from "@platform";
 import { TRANSFER } from "../storage/transfer.js";
 import { TIME_FORMAT } from "../youtube/display-time.js";
 import { TRANSCRIPT } from "../youtube/transcript.js";
@@ -85,7 +90,7 @@ const playerClient = createPlayerClient({
   api,
   actions: { ...PLAYER_ACTIONS, description: readYouTubeDescription },
   resultSchema: PLAYER_RESULTS,
-  legacyFallback: WAYPOINTS_PLAYER_LEGACY_FALLBACK,
+  legacyFallback: PLAYER_LEGACY_FALLBACK,
   watchPattern: WATCH_RE,
 });
 const { activeTab, videoIdOf, navigateVideo, linkFor } = playerClient;
@@ -204,7 +209,7 @@ function setSettingsOpen(open) {
 const dialogs = createPopupDialogs({
   document,
   getSettings: () => settings,
-  escapeClosesPopup: WAYPOINTS_ESCAPE_CLOSES_POPUP,
+  escapeClosesPopup: ESCAPE_CLOSES_POPUP,
   isFileSaveOpen: () => exportsController.fileSaveOpen,
   closeFormatMenu,
   listEl,
@@ -360,7 +365,7 @@ const inputController = createPopupInput({
   isSettingsOpen: () => settingsOpen,
   setSettingsOpen,
   updateHeaderMode,
-  escapeClosesPopup: WAYPOINTS_ESCAPE_CLOSES_POPUP,
+  escapeClosesPopup: ESCAPE_CLOSES_POPUP,
   requestSearch() {
     showRestoreBookmark = false;
     searchRequested = true;
@@ -458,7 +463,7 @@ async function init() {
   } catch (error) {
     expiryError = error.message;
   }
-  document.getElementById("shortcut-help").textContent = WAYPOINTS_SHORTCUT_HELP;
+  document.getElementById("shortcut-help").textContent = SHORTCUT_HELP;
   const [{ settings: saved }, tab] = await Promise.all([
     api.storage.local.get("settings"),
     activeTab(),

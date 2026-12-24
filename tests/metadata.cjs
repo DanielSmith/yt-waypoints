@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   vm = require("node:vm"),
   assert = require("node:assert/strict");
 const flavor = process.argv[2] || "firefox";
-const { readModule: read } = require("./runtime.cjs");
+const { readBundle, readContentScript } = require("./runtime.cjs");
 const { createBookmarkStorage } = require("../src/shared/storage/storage.js");
 const { readYouTubeMetadata: readMetadata } = require("../src/shared/youtube/metadata.js");
 const { PLAYER_ACTIONS } = require("../src/shared/youtube/player.js");
@@ -125,7 +125,7 @@ function fixture(
     },
   });
   vm.runInContext(
-    require("./runtime.cjs").readBundle(
+    readBundle(
       path.join(__dirname, "../yt-waypoints-" + flavor),
       "content-scripts/content.js",
     ),
@@ -320,7 +320,7 @@ function fixture(
       },
       setInterval() {},
     });
-    vm.runInContext(read("content.js"), badContext);
+    vm.runInContext(readContentScript(), badContext);
     await vm.runInContext("autosave()", badContext);
     assert.equal(bad.writes(), 0);
     assert.equal(bad.data.videos.aaaaaaaaaaa.t, 20);
